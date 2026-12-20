@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { Camera } from "lucide-react";
+import { PixelAvatar } from "./pixel-avatar";
 import { View } from "@/lib/game";
 
 export function Portrait({ r, name }: { r: View; name: string }) {
-  const src = r.photos[r.names.indexOf(name)];
+  const rosterIndex = r.names.indexOf(name);
+  const src = r.photos[rosterIndex];
   const index = src?.startsWith("preview-") ? Number(src.slice(8)) : -1;
   return (
     <span
@@ -20,7 +22,11 @@ export function Portrait({ r, name }: { r: View; name: string }) {
           : {}
       }
     >
-      {index >= 0 ? null : src ? <img alt="" src={src} /> : name.slice(0, 1)}
+      {index >= 0 ? null : src ? (
+        <img alt="" src={src} />
+      ) : (
+        <PixelAvatar index={rosterIndex} />
+      )}
     </span>
   );
 }

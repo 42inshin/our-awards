@@ -68,6 +68,14 @@ test("three sessions, reveal, downloads and replay", async ({
   await expect(
     shared.locator("b").filter({ hasText: /테스트2 님/ }),
   ).toBeVisible();
+  await expect(page.locator(".pixelAvatar")).toHaveCount(3);
+  expect(
+    await page
+      .locator(".pixelAvatar")
+      .evaluateAll(
+        (avatars) => new Set(avatars.map((avatar) => avatar.innerHTML)).size,
+      ),
+  ).toBe(3);
   await page.getByLabel("테스트1 사진 등록").setInputFiles("public/gala.png");
   await expect(shared.locator(".portrait img")).toHaveCount(1, {
     timeout: 12000,
