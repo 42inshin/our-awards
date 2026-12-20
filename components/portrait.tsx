@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { Camera } from "lucide-react";
-import { PixelAvatar } from "./pixel-avatar";
+
 import { View } from "@/lib/game";
 
 export function Portrait({ r, name }: { r: View; name: string }) {
   const rosterIndex = r.names.indexOf(name);
   const src = r.photos[rosterIndex];
+  if (!src) return null;
   const index = src?.startsWith("preview-") ? Number(src.slice(8)) : -1;
   return (
     <span
@@ -22,11 +23,7 @@ export function Portrait({ r, name }: { r: View; name: string }) {
           : {}
       }
     >
-      {index >= 0 ? null : src ? (
-        <img alt="" src={src} />
-      ) : (
-        <PixelAvatar index={rosterIndex} />
-      )}
+      {index >= 0 ? null : src ? <img alt="" src={src} /> : null}
     </span>
   );
 }
@@ -78,7 +75,13 @@ export function PhotoEditor({
   return (
     <div className="photoEdit">
       <label>
-        <Portrait r={r} name={name} />
+        {r.photos[index] ? (
+          <Portrait r={r} name={name} />
+        ) : (
+          <span className="photoPlaceholder">
+            <Camera size={20} />
+          </span>
+        )}
         <Camera size={15} />
         <input
           type="file"

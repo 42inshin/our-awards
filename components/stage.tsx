@@ -141,7 +141,10 @@ export default function Stage({
               ) : p === 1 ? (
                 name && (
                   <motion.div
-                    className="feature"
+                    className={
+                      "feature" +
+                      (!r.photos[r.names.indexOf(name)] ? " nameOnly" : "")
+                    }
                     key={name}
                     initial={
                       motionOff
@@ -151,9 +154,11 @@ export default function Stage({
                     animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
                     transition={{ duration: 0.75 }}
                   >
-                    <div className="frame">
-                      <Portrait r={r} name={name} />
-                    </div>
+                    {r.photos[r.names.indexOf(name)] && (
+                      <div className="frame">
+                        <Portrait r={r} name={name} />
+                      </div>
+                    )}
                     <div className="caption">
                       <b>
                         NOMINEE　0{focus + 1} / 0{count}
@@ -171,7 +176,12 @@ export default function Stage({
                 <>
                   <div className="lineup">
                     {a?.nominees.map((n) => (
-                      <div key={n}>
+                      <div
+                        key={n}
+                        className={
+                          r.photos[r.names.indexOf(n)] ? "" : "nameCard"
+                        }
+                      >
                         <Portrait r={r} name={n} />
                         <strong>{n}</strong>
                       </div>
@@ -184,7 +194,12 @@ export default function Stage({
                 </>
               ) : p === 3 ? (
                 <>
-                  <div className="laureates">
+                  <div
+                    className="laureates"
+                    hidden={
+                      !a?.winners.some((n) => r.photos[r.names.indexOf(n)])
+                    }
+                  >
                     {a?.winners.map((n) => (
                       <Portrait key={n} r={r} name={n} />
                     ))}

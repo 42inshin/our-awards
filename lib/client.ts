@@ -1,3 +1,4 @@
+import { savedRooms, type SavedRoom } from "./my-rooms";
 import { createClient } from "@supabase/supabase-js";
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL,
   key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -12,6 +13,9 @@ function client(scope: string) {
     : null;
 }
 export let db = client("");
+export function currentSeat() {
+  return scope;
+}
 let scope = "";
 export async function selectSeat(id: string, code?: string) {
   if (code && !scope && (!db || (await db.auth.getSession()).data.session)) {
@@ -28,7 +32,11 @@ export async function selectSeat(id: string, code?: string) {
       )
         .map((x) => x.toString(16).padStart(2, "0"))
         .join("")
-    : sessionStorage.getItem("seat-" + id) || "";
+    : (sessionStorage.getItem("seat-" + id) ??
+      (() => {
+        const entries = savedRooms().filter((room) => room.id === id);
+        return entries.length === 1 ? entries[0].scope : "";
+      })());
   if (next !== scope) {
     db?.auth.stopAutoRefresh();
     scope = next;
@@ -61,4 +69,44 @@ export async function api(action: string, id = "", data?: unknown) {
   const value = await res.json();
   if (!res.ok) throw Error(value.error);
   return value;
+}
+
+/** Recover rooms associated with anonymous sessions already stored on this browser. */
+export async function recoverRooms(): Promise<SavedRoom[]> {
+  if (!db) {
+    const records = await api("myRooms");
+    return records.map((record: Omit<SavedRoom, "scope">) => ({
+      ...record,
+      scope: "",
+    }));
+  }
+  const knownScopes = new Set<string>([""]);
+  for (let i = 0; i < localStorage.length; i++) {
+    const match = localStorage.key(i)?.match(/^oa-([a-f0-9]{64})$/);
+    if (match) knownScopes.add(match[1]);
+  }
+  const records: SavedRoom[] = [];
+  for (const knownScope of knownScopes) {
+    const lookup: ReturnType<typeof client> = knownScope === scope ? db : client(knownScope);
+    try {
+      const session = (await lookup!.auth.getSession()).data.session;
+      if (!session) continue;
+      const response = await fetch("/api/room", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + session.access_token,
+        },
+        body: JSON.stringify({ action: "myRooms" }),
+      });
+      if (!response.ok) continue;
+      const rooms: Omit<SavedRoom, "scope">[] = await response.json();
+      records.push(...rooms.map((room) => ({ ...room, scope: knownScope })));
+    } catch {
+      // Locally saved entries remain available if a session or connection fails.
+    } finally {
+      if (lookup !== db) lookup?.auth.stopAutoRefresh();
+    }
+  }
+  return records;
 }

@@ -5,6 +5,7 @@ export type Config = {
   deadline: number;
   self: boolean;
   contributeAwards?: boolean;
+  notice?: string;
 };
 export type Ballot = { pick: number; reason: string }[];
 export type Room = Config & {
@@ -53,6 +54,11 @@ export function create(c: Config, user: string, now: number): Room {
         a.every((v) => valid(v, n)),
       "명단과 부문에 빈칸이나 중복이 없는지 확인하세요.",
     );
+  check(
+    c.notice === undefined ||
+      (typeof c.notice === "string" && c.notice.length <= 500),
+    "공지글은 500자 이하로 작성해 주세요.",
+  );
   return {
     title,
     names,
@@ -60,6 +66,7 @@ export function create(c: Config, user: string, now: number): Room {
     deadline,
     self,
     contributeAwards: c.contributeAwards === true,
+    notice: c.notice?.trim() || "",
     users: names.map((_, i) => (i ? "" : user)),
     codes: names.map((_, i) =>
       i ? crypto.randomUUID().replaceAll("-", "").slice(0, 16) : "",
@@ -89,7 +96,13 @@ export function apply(
     return;
   }
   check(me >= 0, "개인 초대 코드가 필요합니다.");
-  if (action === "reinvite") {
+  if (action === "notice") {
+    check(
+      me === 0 && typeof data === "string" && data.length <= 500,
+      "주최자만 공지글을 수정할 수 있습니다.",
+    );
+    r.notice = data.trim();
+  } else if (action === "reinvite") {
     const index = data as number;
     check(
       me === 0 &&
@@ -190,6 +203,7 @@ export function view(r: Room, user: string) {
     changed,
     step,
     me,
+    notice: r.notice || "",
     spotlight: r.spotlight ?? 0,
     count: step % 5 === 2 ? result(r, Math.floor(step / 5)).nominees.length : 0,
     photos: r.photos ?? names.map(() => ""),

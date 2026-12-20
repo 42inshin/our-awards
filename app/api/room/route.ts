@@ -67,6 +67,34 @@ export async function POST(req: NextRequest) {
         });
       return res;
     }
+    if (action === "myRooms") {
+      const records = db
+        ? await db
+            .from("award_rooms")
+            .select("id,body")
+            .contains("body", { users: [user] })
+        : {
+            data: Array.from(rooms, ([id, body]) => ({ id, body })).filter(
+              (row) => row.body.users.includes(user),
+            ),
+          };
+      check(
+        !("error" in records) || !records.error,
+        "시상식 목록을 불러오지 못했습니다.",
+      );
+      return reply(
+        (records.data || []).map(({ id, body }: { id: string; body: Room }) => {
+          const me = body.users.indexOf(user);
+          return {
+            id,
+            title: body.title,
+            name: body.names[me],
+            host: me === 0,
+            visited: body.changed,
+          };
+        }),
+      );
+    }
     if (action === "create") {
       const room = create(data, user, Date.now()),
         roomId = crypto.randomUUID();
@@ -129,7 +157,12 @@ export async function POST(req: NextRequest) {
           !r.users[seat] || r.users[seat] === user,
           "이미 다른 브라우저에서 등록한 초대입니다. 처음 입장한 브라우저를 사용하세요.",
         );
-        return reply({ join: true, name: r.names[seat], title: r.title });
+        return reply({
+          join: true,
+          name: r.names[seat],
+          title: r.title,
+          notice: r.notice || "",
+        });
       }
       let previous = "";
       if (action === "photo") {

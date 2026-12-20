@@ -26,6 +26,9 @@ test("three sessions, reveal, downloads and replay", async ({
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: "/private/tmp/oa-phone.jpg" });
   await click(page, "시상식 만들기");
+  await page
+    .getByLabel("주최자 안내문 (선택)")
+    .fill("오늘 모두 즐겁게 참여해 주세요.");
   await click(page, "다음");
   for (let i = 1; i <= 3; i++)
     await page.getByLabel("참가자" + i).fill("테스트" + i);
@@ -39,6 +42,9 @@ test("three sessions, reveal, downloads and replay", async ({
       const p = await page.context().newPage();
       watch(p);
       await p.goto(page.url() + "&invite=1#" + code);
+      await expect(
+        p.getByText("오늘 모두 즐겁게 참여해 주세요."),
+      ).toBeVisible();
       await click(p, "입장하기");
       await expect(p.getByText("투표하기")).toBeVisible({ timeout: 15000 });
       return p;
@@ -64,18 +70,23 @@ test("three sessions, reveal, downloads and replay", async ({
   await expect(
     shared.locator("b").filter({ hasText: /테스트2 님/ }),
   ).toBeVisible();
+  const reopened = await page.context().newPage();
+  await reopened.goto("/?page=my");
+  await expect(
+    reopened.getByRole("heading", { name: /내가 만든 시상식/ }),
+  ).toBeVisible();
+  await expect(reopened.locator(".myRoomCard")).toHaveCount(3);
+  await reopened.getByRole("button", { name: /테스트2 님/ }).click();
+  await expect(
+    reopened.locator("b").filter({ hasText: /테스트2 님/ }),
+  ).toBeVisible();
+  await reopened.close();
   await shared.reload();
   await expect(
     shared.locator("b").filter({ hasText: /테스트2 님/ }),
   ).toBeVisible();
-  await expect(page.locator(".pixelAvatar")).toHaveCount(3);
-  expect(
-    await page
-      .locator(".pixelAvatar")
-      .evaluateAll(
-        (avatars) => new Set(avatars.map((avatar) => avatar.innerHTML)).size,
-      ),
-  ).toBe(3);
+  await expect(page.locator(".pixelAvatar")).toHaveCount(0);
+  await expect(page.locator(".photoPlaceholder")).toHaveCount(3);
   await page.getByLabel("테스트1 사진 등록").setInputFiles("public/gala.png");
   await expect(shared.locator(".portrait img")).toHaveCount(1, {
     timeout: 12000,
@@ -105,8 +116,13 @@ test("three sessions, reveal, downloads and replay", async ({
     "다음 후보",
     "발표 준비",
     "수상자 공개",
-  ])
+  ]) {
     await click(page, s);
+    if (s === "다음 후보") {
+      await expect(page.locator(".nameOnly h3")).toHaveText("테스트2");
+      await expect(page.locator(".nameOnly .portrait")).toHaveCount(0);
+    }
+  }
   await expect(guests[0].getByText("WINNER")).toBeVisible({ timeout: 10000 });
   await page.screenshot({ path: "/private/tmp/oa-stage.jpg" });
   await click(page, "상장 수여");

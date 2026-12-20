@@ -21,7 +21,9 @@ import { MotionConfig } from "motion/react";
 import { Button as B } from "@/components/ui/button";
 import { View, Ballot, end } from "@/lib/game";
 import { Portrait, PhotoEditor } from "@/components/portrait";
-import { api, db, selectSeat, rememberSeat } from "@/lib/client";
+import { saveRoom } from "@/lib/my-rooms";
+import MyRooms from "@/components/my-rooms";
+import { api, db, selectSeat, rememberSeat, currentSeat } from "@/lib/client";
 import { suggestions } from "@/lib/suggestions";
 import { preview } from "@/lib/preview";
 import Stage from "@/components/stage";
@@ -35,11 +37,14 @@ export default function Home() {
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [audio, setAudio] = useState<AudioContext>(),
-    [editing, setEditing] = useState(false),
-    [recent, setRecent] = useState("");
+    [editing, setEditing] = useState(false);
   const guide = useRef<HTMLDialogElement>(null),
     serial = useRef(0);
-  const [invite, setInvite] = useState<{ name: string; title: string }>();
+  const [invite, setInvite] = useState<{
+    name: string;
+    title: string;
+    notice?: string;
+  }>();
   const init = useRef(false);
   async function inspect(id: string, code: string) {
     setBusy(true);
@@ -80,7 +85,6 @@ export default function Home() {
         }
       } else if (rid) void selectSeat(rid).then(() => setId(rid));
       else setId(q.get("page") || "");
-      setRecent(sessionStorage.getItem("recent") || "");
     }
     return () => {
       window.removeEventListener("hashchange", reload);
@@ -105,7 +109,14 @@ export default function Home() {
       }
       if (!value.join) {
         setRoom(value);
-        sessionStorage.setItem("recent", id);
+        saveRoom({
+          id,
+          scope: currentSeat(),
+          title: value.title,
+          name: value.names[value.me],
+          host: value.me === 0,
+          visited: Date.now(),
+        });
         if (action === "join") {
           rememberSeat(id);
           history.replaceState(null, "", "/?room=" + id);
@@ -158,8 +169,8 @@ export default function Home() {
           <Star fill="currentColor" /> OUR AWARDS
         </a>
         <div className="flex items-center gap-3">
-          {recent && !id && (
-            <a className="text-sm" href={"/?room=" + recent}>
+          {!stage && id !== "my" && (
+            <a className="text-sm" href="/?page=my">
               내 시상식
             </a>
           )}
@@ -224,6 +235,19 @@ export default function Home() {
       {!id ? (
         <main className="hero">
           <div className="ambient-light" aria-hidden="true" />
+          <div className="heroSparks" aria-hidden="true">
+            {Array.from({ length: 24 }, (_, i) => (
+              <span
+                key={i}
+                style={{
+                  left: 25 + ((i * 17) % 50) + "%",
+                  top: 12 + ((i * 29) % 42) + "%",
+                  animationDelay: -(i % 9) * 0.8 + "s",
+                  animationDuration: 5 + (i % 6) + "s",
+                }}
+              />
+            ))}
+          </div>
           <div className="titleBlock">
             <div className="eyebrow">우리들의 연말 시상식</div>
             <h1>OUR AWARDS</h1>
@@ -268,7 +292,9 @@ export default function Home() {
           <section>
             {!db && <small>로컬 데모 · 서버 재시작 시 초기화</small>}
             <fieldset disabled={busy}>
-              {id === "create" ? (
+              {id === "my" ? (
+                <MyRooms />
+              ) : id === "create" ? (
                 <Wizard send={send} />
               ) : join ? (
                 <>
@@ -277,6 +303,11 @@ export default function Home() {
                       <b>{invite.title}</b>
                       <h2>{invite.name} 님, 맞으신가요?</h2>
                       <p>본인에게 온 링크라면 바로 입장하세요.</p>
+                      {invite.notice && <Notice text={invite.notice} />}
+                      <p className="text-sm">
+                        모든 시상 부문에 투표한 뒤 제출하세요. 전원이 제출하거나
+                        마감되면 주최자가 시상식을 진행합니다.
+                      </p>
                       <B onClick={() => send("join", code)}>입장하기</B>
                       <B
                         variant="ghost"
@@ -336,6 +367,7 @@ export default function Home() {
 function Wizard({ send }: { send: Send }) {
   const [step, S] = useState(0),
     [title, T] = useState("우리들의 연말 시상식"),
+    [notice, setNotice] = useState(""),
     [names, N] = useState(["", "", ""]),
     [awards, A] = useState(preview.awards),
     [self, Y] = useState(false),
@@ -415,6 +447,15 @@ function Wizard({ send }: { send: Send }) {
             />
           </label>
           <p>전원이 제출하면 즉시 마감됩니다.</p>
+          <label>
+            주최자 안내문 (선택)
+            <textarea
+              maxLength={500}
+              value={notice}
+              onChange={(e) => setNotice(e.target.value)}
+              placeholder="모임 안내, 투표 기준, 시상식 일정 등을 적어 주세요."
+            />
+          </label>
           <label className="flex gap-2">
             <input type="checkbox" checked={self} onChange={() => Y(!self)} />
             본인 투표 허용
@@ -634,6 +675,7 @@ function Wizard({ send }: { send: Send }) {
                   awards: cleaned,
                   self,
                   contributeAwards,
+                  notice,
                   title: title.trim(),
                   deadline: Date.parse(date),
                 })
@@ -644,6 +686,15 @@ function Wizard({ send }: { send: Send }) {
         </B>
       </nav>
     </>
+  );
+}
+
+function Notice({ text }: { text: string }) {
+  return (
+    <div className="hostNotice">
+      <strong>주최자 안내</strong>
+      <p>{text}</p>
+    </div>
   );
 }
 
@@ -677,6 +728,8 @@ function Lobby({ r, vote, send }: { r: View; vote: () => void; send: Send }) {
         {r.closed ? "VOTING CLOSED" : "WAITING ROOM"}　·　{r.names[r.me]} 님
       </b>
       <h2>{r.title}</h2>
+      {r.notice && <Notice text={r.notice} />}
+      {r.me === 0 && <NoticeEditor r={r} send={send} />}
       <button
         className="switchSeat"
         onClick={() => {
@@ -789,6 +842,44 @@ function Lobby({ r, vote, send }: { r: View; vote: () => void; send: Send }) {
         </div>
       )}
     </>
+  );
+}
+
+function NoticeEditor({ r, send }: { r: View; send: Send }) {
+  const [editing, setEditing] = useState(false),
+    [text, setText] = useState(r.notice);
+  return editing ? (
+    <div>
+      <label>
+        주최자 안내문
+        <textarea
+          maxLength={500}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+        />
+      </label>
+      <B
+        onClick={async () => {
+          await send("notice", text);
+          setEditing(false);
+        }}
+      >
+        공지 저장
+      </B>
+      <B variant="ghost" onClick={() => setEditing(false)}>
+        취소
+      </B>
+    </div>
+  ) : (
+    <button
+      className="switchSeat"
+      onClick={() => {
+        setText(r.notice);
+        setEditing(true);
+      }}
+    >
+      {r.notice ? "공지 수정" : "공지 추가"}
+    </button>
   );
 }
 

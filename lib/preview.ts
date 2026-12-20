@@ -10,6 +10,7 @@ export const preview: View = {
   step: 0,
   me: 0,
   codes: [],
+  notice: "",
   spotlight: 0,
   count: 0,
   photos: Array.from({ length: 6 }, (_, i) => "preview-" + i),

@@ -83,3 +83,13 @@ test("contribution is opt in", () => {
   assert.equal(room.contributeAwards, true);
   assert.equal(create(config, "A", 0).contributeAwards, false);
 });
+
+test("host notice is optional and only the host can edit", () => {
+  const r = create({ ...config, notice: "  환영합니다  " }, "A", 0);
+  assert.equal(view(r, "A").notice, "환영합니다");
+  apply(r, "B", "join", r.codes[1], 1);
+  assert.throws(() => apply(r, "B", "notice", "invalid", 2));
+  apply(r, "A", "notice", "공지 수정", 2);
+  assert.equal(view(r, "B").notice, "공지 수정");
+  assert.throws(() => apply(r, "A", "notice", "a".repeat(501), 2));
+});
