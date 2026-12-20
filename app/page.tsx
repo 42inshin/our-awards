@@ -13,12 +13,16 @@ import {
   Plus,
   Trash2,
   Maximize,
+  GripVertical,
+  ChevronUp,
+  ChevronDown,
 } from "lucide-react";
 import { MotionConfig } from "motion/react";
 import { Button as B } from "@/components/ui/button";
 import { View, Ballot, end } from "@/lib/game";
 import { Portrait, PhotoEditor } from "@/components/portrait";
 import { api, db, selectSeat, rememberSeat } from "@/lib/client";
+import { suggestions } from "@/lib/suggestions";
 import { preview } from "@/lib/preview";
 import Stage from "@/components/stage";
 
@@ -335,6 +339,10 @@ function Wizard({ send }: { send: Send }) {
     [names, N] = useState(["", "", ""]),
     [awards, A] = useState(preview.awards),
     [self, Y] = useState(false),
+    [contributeAwards, setContributeAwards] = useState(false),
+    [recommended, setRecommended] = useState(suggestions),
+    [dragging, setDragging] = useState<number | null>(null),
+    [dropTarget, setDropTarget] = useState<number | null>(null),
     [date, D] = useState(() =>
       new Date(Date.now() + 86400000 - new Date().getTimezoneOffset() * 60000)
         .toISOString()
@@ -346,6 +354,44 @@ function Wizard({ send }: { send: Send }) {
     min = step === 1 ? 3 : 1,
     max = step === 1 ? 30 : 12;
   const cleaned = items.map((v) => v.trim());
+  const scrollDrag = useRef<{
+    y: number;
+    scroll: number;
+    moved: boolean;
+  } | null>(null);
+  useEffect(() => {
+    if (step !== 2) return;
+    let active = true;
+    fetch("/api/room", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "suggestions" }),
+    })
+      .then((response) => response.json())
+      .then((value) => {
+        if (active && Array.isArray(value.suggestions))
+          setRecommended(value.suggestions);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [step]);
+  function moveAward(from: number, to: number) {
+    if (to < 0 || to >= awards.length || from === to) return;
+    A((previous) => {
+      const next = [...previous];
+      const [award] = next.splice(from, 1);
+      next.splice(to, 0, award);
+      return next;
+    });
+  }
+  function targetAt(x: number, y: number) {
+    const row = document
+      .elementFromPoint(x, y)
+      ?.closest<HTMLElement>("[data-award-row]");
+    return row ? Number(row.dataset.awardRow) : null;
+  }
   return (
     <>
       <b>CREATE　/　0{step + 1} — 03</b>
@@ -384,19 +430,46 @@ function Wizard({ send }: { send: Send }) {
           {step === 2 && (
             <div className="awardSuggestions">
               <strong>추천 시상 부문</strong>
-              <div className="flex flex-wrap gap-2 mt-3">
-                {[
-                  "올해의 지각왕",
-                  "올해의 명언상",
-                  "최고의 리액션상",
-                  "분위기 메이커상",
-                  "올해의 먹방상",
-                  "숨은 공로상",
-                  "올해의 패션상",
-                  "최고의 추억상",
-                  "올해의 성장상",
-                  "올해의 의리상",
-                ].map((example) => (
+              <div
+                className="suggestionScroll"
+                aria-label="추천 시상 부문 목록"
+                tabIndex={0}
+                onPointerDown={(e) => {
+                  if (e.pointerType === "mouse" && e.button === 0)
+                    scrollDrag.current = {
+                      y: e.clientY,
+                      scroll: e.currentTarget.scrollTop,
+                      moved: false,
+                    };
+                }}
+                onPointerMove={(e) => {
+                  const drag = scrollDrag.current;
+                  if (!drag || e.pointerType !== "mouse" || !(e.buttons & 1))
+                    return;
+                  if (Math.abs(e.clientY - drag.y) > 5) {
+                    drag.moved = true;
+                    e.currentTarget.setPointerCapture(e.pointerId);
+                  }
+                  if (drag.moved)
+                    e.currentTarget.scrollTop =
+                      drag.scroll + drag.y - e.clientY;
+                }}
+                onPointerUp={() => {
+                  window.setTimeout(() => {
+                    scrollDrag.current = null;
+                  }, 0);
+                }}
+                onPointerCancel={() => {
+                  scrollDrag.current = null;
+                }}
+                onClickCapture={(e) => {
+                  if (scrollDrag.current?.moved) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                  }
+                }}
+              >
+                {recommended.map((example) => (
                   <B
                     key={example}
                     variant="outline"
@@ -424,7 +497,50 @@ function Wizard({ send }: { send: Send }) {
             </div>
           )}
           {items.map((v, i) => (
-            <div className="flex items-center gap-2" key={i}>
+            <div
+              className={
+                "wizardRow" +
+                (dragging === i ? " dragging" : "") +
+                (dropTarget === i && dragging !== i ? " dropTarget" : "")
+              }
+              key={i}
+              data-award-row={step === 2 ? i : undefined}
+            >
+              {step === 2 && (
+                <button
+                  type="button"
+                  className="awardGrip"
+                  aria-label={`${i + 1}번 시상 부문 순서 변경`}
+                  onPointerDown={(e) => {
+                    if (e.button !== 0) return;
+                    e.currentTarget.setPointerCapture(e.pointerId);
+                    setDragging(i);
+                    setDropTarget(i);
+                  }}
+                  onPointerMove={(e) => {
+                    if (e.currentTarget.hasPointerCapture(e.pointerId))
+                      setDropTarget(targetAt(e.clientX, e.clientY));
+                  }}
+                  onPointerUp={(e) => {
+                    const target = targetAt(e.clientX, e.clientY);
+                    if (target !== null) moveAward(i, target);
+                    setDragging(null);
+                    setDropTarget(null);
+                  }}
+                  onPointerCancel={() => {
+                    setDragging(null);
+                    setDropTarget(null);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+                      e.preventDefault();
+                      moveAward(i, i + (e.key === "ArrowUp" ? -1 : 1));
+                    }
+                  }}
+                >
+                  <GripVertical size={18} />
+                </button>
+              )}
               <b className="w-8 shrink-0 whitespace-nowrap text-center tabular-nums tracking-normal">
                 {i + 1}
               </b>
@@ -439,9 +555,29 @@ function Wizard({ send }: { send: Send }) {
                   set(items.map((x, j) => (j === i ? e.target.value : x)))
                 }
               />
+              {step === 2 && (
+                <div className="awardArrows">
+                  <button
+                    type="button"
+                    aria-label={`${i + 1}번 위로`}
+                    disabled={i === 0}
+                    onClick={() => moveAward(i, i - 1)}
+                  >
+                    <ChevronUp size={16} />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`${i + 1}번 아래로`}
+                    disabled={i === items.length - 1}
+                    onClick={() => moveAward(i, i + 1)}
+                  >
+                    <ChevronDown size={16} />
+                  </button>
+                </div>
+              )}
               <B
                 variant="ghost"
-                className="px-3"
+                className="px-2"
                 aria-label="삭제"
                 disabled={items.length <= min || (step === 1 && !i)}
                 onClick={() => set(items.filter((_, j) => i !== j))}
@@ -452,12 +588,25 @@ function Wizard({ send }: { send: Send }) {
           ))}
           <B
             variant="outline"
+            className="wizardAdd"
             disabled={items.length === max}
             onClick={() => set([...items, ""])}
           >
             <Plus />
             {label} 추가
           </B>
+          {step === 2 && (
+            <label className="flex items-start gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={contributeAwards}
+                onChange={(e) => setContributeAwards(e.target.checked)}
+              />
+              <span>
+                작성한 상 이름을 익명 추천에 활용하도록 허용합니다. (선택)
+              </span>
+            </label>
+          )}
           {new Set(cleaned).size < items.length && cleaned.every(Boolean) && (
             <p>중복된 이름을 수정해 주세요.</p>
           )}
@@ -484,6 +633,7 @@ function Wizard({ send }: { send: Send }) {
                   names: names.map((n) => n.trim()),
                   awards: cleaned,
                   self,
+                  contributeAwards,
                   title: title.trim(),
                   deadline: Date.parse(date),
                 })

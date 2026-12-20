@@ -1111,3 +1111,67 @@ section details small {
 .laureates .pixelAvatar {
   filter: saturate(1.12);
 }
+
+.suggestionScroll {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 8px;
+  max-height: 106px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #96754a transparent;
+  margin-top: 12px;
+  touch-action: pan-y;
+  user-select: none;
+}
+.wizardRow {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+}
+.wizardRow input {
+  flex: 1;
+  min-width: 0;
+}
+.wizardRow .awardGrip {
+  color: #ba9a6f;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 42px;
+  cursor: grab;
+  touch-action: none;
+}
+.wizardRow.dragging {
+  opacity: 0.6;
+}
+.wizardRow.dropTarget {
+  border-color: #e5b970;
+  background: #e5b97012;
+}
+.awardArrows {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: none;
+}
+.awardArrows button {
+  color: #e4c592;
+  padding: 2px;
+  line-height: 1;
+}
+.awardArrows button:disabled {
+  opacity: 0.25;
+}
+.wizardAdd {
+  display: flex;
+  width: 100%;
+  margin-top: 8px;
+  border-style: dashed;
+  height: 48px;
+}

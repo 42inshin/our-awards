@@ -4,6 +4,7 @@ export type Config = {
   awards: string[];
   deadline: number;
   self: boolean;
+  contributeAwards?: boolean;
 };
 export type Ballot = { pick: number; reason: string }[];
 export type Room = Config & {
@@ -58,6 +59,7 @@ export function create(c: Config, user: string, now: number): Room {
     awards,
     deadline,
     self,
+    contributeAwards: c.contributeAwards === true,
     users: names.map((_, i) => (i ? "" : user)),
     codes: names.map((_, i) =>
       i ? crypto.randomUUID().replaceAll("-", "").slice(0, 16) : "",

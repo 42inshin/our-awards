@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
+import { suggestions } from "@/lib/suggestions";
 import { check, create, view, apply, Room } from "@/lib/game";
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL,
   key = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -31,6 +32,16 @@ export async function POST(req: NextRequest) {
           !process.env.VERCEL),
       "Supabase 설정이 필요합니다.",
     );
+    if (action === "suggestions") {
+      const { data: popular } = db
+        ? await db.rpc("popular_award_names")
+        : { data: [] };
+      return NextResponse.json({
+        suggestions: suggestions(
+          (popular || []).map((row: { name: string }) => row.name),
+        ),
+      });
+    }
     const scope = req.headers.get("x-seat") || "";
     check(!scope || /^[a-f0-9]{64}$/.test(scope));
     const cookie = "oa" + scope;

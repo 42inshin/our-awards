@@ -77,3 +77,9 @@ test("host can reissue a claimed unsubmitted invitation", () => {
   apply(r, "D", "vote", ballot(2), 2);
   assert.throws(() => apply(r, "A", "reinvite", 1, 3));
 });
+
+test("contribution is opt in", () => {
+  const room = create({ ...config, contributeAwards: true }, "A", 0);
+  assert.equal(room.contributeAwards, true);
+  assert.equal(create(config, "A", 0).contributeAwards, false);
+});
