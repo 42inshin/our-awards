@@ -1,0 +1,41 @@
+{
+  "name": "our-awards",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "test": "node --import tsx --test tests/*.test.ts",
+    "dev": "node scripts-next.cjs dev --webpack",
+    "build": "node scripts-next.cjs build --webpack",
+    "start": "node scripts-next.cjs start",
+    "e2e": "playwright test"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "dependencies": {
+    "@fontsource-variable/noto-sans-kr": "^5.3.2",
+    "@fontsource/cinzel": "^5.3.1",
+    "@fontsource/noto-serif-kr": "^5.3.2",
+    "@playwright/test": "^1.58.2",
+    "@radix-ui/react-slot": "^1.5.4",
+    "@supabase/supabase-js": "^2.109.0",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.94.0",
+    "motion": "^15.0.3",
+    "next": "^16.5.3",
+    "pdf-lib": "^1.17.1",
+    "prettier": "^3.10.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwind-merge": "^3.7.3",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3"
+  }
+}

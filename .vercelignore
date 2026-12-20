@@ -1,0 +1,10 @@
+.env*
+supabase
+tests
+test-results
+playwright-report
+playwright.config.ts
+*.tsbuildinfo
+.git
+.next
+node_modules

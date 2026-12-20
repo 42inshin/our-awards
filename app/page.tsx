@@ -1,0 +1,701 @@
+"use client";
+import { warmup } from "@/lib/music";
+import { useState, useEffect, useRef } from "react";
+import {
+  Volume2,
+  VolumeX,
+  Play,
+  ArrowRight,
+  Star,
+  BookOpen,
+  X,
+  Copy,
+  Plus,
+  Trash2,
+  Maximize,
+} from "lucide-react";
+import { MotionConfig } from "motion/react";
+import { Button as B } from "@/components/ui/button";
+import { View, Ballot, end } from "@/lib/game";
+import { Portrait, PhotoEditor } from "@/components/portrait";
+import { api, db, selectSeat, rememberSeat } from "@/lib/client";
+import { preview } from "@/lib/preview";
+import Stage from "@/components/stage";
+
+type Send = (action: string, data?: unknown) => Promise<void>;
+export default function Home() {
+  const [id, setId] = useState(""),
+    [room, setRoom] = useState<View>(),
+    [join, setJoin] = useState(false),
+    [code, setCode] = useState(""),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState(""),
+    [audio, setAudio] = useState<AudioContext>(),
+    [editing, setEditing] = useState(false),
+    [recent, setRecent] = useState("");
+  const guide = useRef<HTMLDialogElement>(null),
+    serial = useRef(0);
+  const [invite, setInvite] = useState<{ name: string; title: string }>();
+  const init = useRef(false);
+  async function inspect(id: string, code: string) {
+    setBusy(true);
+    setError("");
+    setInvite(undefined);
+    try {
+      if (!/^[a-f0-9]{16}$/.test(code))
+        throw Error("개인 링크나 초대 코드를 확인하세요.");
+      await selectSeat(id, code);
+      setInvite(await api("invite", id, code));
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  useEffect(() => {
+    const reload = () => {
+      if (location.hash) location.reload();
+    };
+    const pageshow = (e: PageTransitionEvent) => {
+      if (e.persisted) location.reload();
+    };
+    window.addEventListener("hashchange", reload);
+    window.addEventListener("pageshow", pageshow);
+    if (!init.current) {
+      init.current = true;
+      const q = new URLSearchParams(location.search),
+        rid = q.get("room") || "",
+        raw = location.hash.slice(1);
+      if (rid && (raw || q.has("invite"))) {
+        history.replaceState(null, "", "/?room=" + rid + "&invite=1");
+        setJoin(true);
+        setId(rid);
+        if (raw) {
+          setCode(raw);
+          void inspect(rid, raw);
+        }
+      } else if (rid) void selectSeat(rid).then(() => setId(rid));
+      else setId(q.get("page") || "");
+      setRecent(sessionStorage.getItem("recent") || "");
+    }
+    return () => {
+      window.removeEventListener("hashchange", reload);
+      window.removeEventListener("pageshow", pageshow);
+    };
+  }, []);
+  const live = id.length === 36;
+  async function send(action: string, data?: unknown) {
+    const n = ++serial.current;
+    if (action !== "read") setBusy(true);
+    try {
+      const value = await api(action, id, data);
+      if (action === "create") {
+        location.assign("/?room=" + value.id);
+        return;
+      }
+      if (n !== serial.current) return;
+      setJoin(!!value.join);
+      if (value.join) {
+        setRoom(undefined);
+        setEditing(false);
+      }
+      if (!value.join) {
+        setRoom(value);
+        sessionStorage.setItem("recent", id);
+        if (action === "join") {
+          rememberSeat(id);
+          history.replaceState(null, "", "/?room=" + id);
+        }
+      }
+      if (action === "vote") setEditing(false);
+      if (action !== "read") setError("");
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      if (n === serial.current) setBusy(false);
+    }
+  }
+  useEffect(() => {
+    if (!live || busy || join || room?.step === end(room || preview)) return;
+    let loading = false;
+    const read = () => {
+      if (!loading) {
+        loading = true;
+        void send("read").finally(() => {
+          loading = false;
+        });
+      }
+    };
+    read();
+    const timer = setInterval(read, db ? 5000 : 1450);
+    const channel = db
+      ?.channel(id)
+      .on(
+        "postgres_changes",
+        {
+          event: "UPDATE",
+          schema: "public",
+          table: "award_ticks",
+          filter: "id=eq." + id,
+        },
+        read,
+      )
+      .subscribe();
+    return () => {
+      clearInterval(timer);
+      if (channel) void db?.removeChannel(channel);
+    };
+  }, [id, busy, join, live, room?.step === end(room || preview)]);
+  const stage = id === "preview" || (!!room && room.step >= 0);
+  return (
+    <MotionConfig reducedMotion="user">
+      <header>
+        <a className="brand" href="/">
+          <Star fill="currentColor" /> OUR AWARDS
+        </a>
+        <div className="flex items-center gap-3">
+          {recent && !id && (
+            <a className="text-sm" href={"/?room=" + recent}>
+              내 시상식
+            </a>
+          )}
+          <button
+            aria-label={audio ? "소리 끄기" : "소리 켜기"}
+            aria-pressed={!!audio}
+            onClick={() => {
+              if (audio) {
+                void audio.close();
+                setAudio(undefined);
+              } else {
+                const a = new AudioContext();
+                void a.resume();
+                warmup(a);
+                setAudio(a);
+              }
+            }}
+          >
+            {audio ? <Volume2 /> : <VolumeX />}
+            <span>{audio ? "소리 켜짐" : "소리 꺼짐"}</span>
+          </button>
+          {stage ? (
+            <button
+              aria-label="전체 화면"
+              onClick={() =>
+                document.fullscreenElement
+                  ? document.exitFullscreen()
+                  : document.documentElement.requestFullscreen?.()
+              }
+            >
+              <Maximize />
+            </button>
+          ) : (
+            <button onClick={() => guide.current?.showModal()}>
+              <BookOpen />
+              이용 방법
+            </button>
+          )}
+        </div>
+      </header>
+      <dialog ref={guide}>
+        <button
+          className="float-right"
+          aria-label="닫기"
+          onClick={() => guide.current?.close()}
+        >
+          <X />
+        </button>
+        <h2>이용 방법</h2>
+        {[
+          "명단과 시상 부문을 만들고 각자에게 개인 링크를 보내세요.",
+          "한 부문에 한 표씩 투표하세요. 모두 제출하거나 마감 시간이 되면 투표가 끝나요.",
+          "같은 링크에서 주최자의 진행에 따라 후보와 수상자를 만나세요.",
+          "상장을 저장하고, 시상식이 끝나면 다시 감상하세요.",
+        ].map((v, i) => (
+          <p className="my-5" key={i}>
+            0{i + 1}　{v}
+          </p>
+        ))}
+        {!db && <p>로컬 데모 · 서버 재시작 시 기록이 사라집니다.</p>}
+      </dialog>
+      {!id ? (
+        <main className="hero">
+          <div className="ambient-light" aria-hidden="true" />
+          <div className="titleBlock">
+            <div className="eyebrow">우리들의 연말 시상식</div>
+            <h1>OUR AWARDS</h1>
+            <p>함께한 한 해, 우리만의 상으로 기억해요.</p>
+            <nav>
+              <B asChild>
+                <a href="/?page=create">
+                  시상식 만들기 <ArrowRight />
+                </a>
+              </B>
+              <B variant="outline" asChild>
+                <a href="/?page=preview">
+                  <Play fill="currentColor" />
+                  시상식 미리보기
+                </a>
+              </B>
+            </nav>
+          </div>
+          <small>
+            {db
+              ? "초대받으셨나요? 받은 링크로 입장해 주세요."
+              : "로컬 데모 · 서버 재시작 시 초기화"}
+          </small>
+        </main>
+      ) : stage ? (
+        <Stage
+          room={room || preview}
+          audio={audio}
+          demo={!room}
+          advance={() =>
+            send(
+              "advance",
+              room && room.step % 5 === 2
+                ? room.step + "." + room.spotlight
+                : room?.step,
+            )
+          }
+          busy={busy}
+        />
+      ) : (
+        <main className="utility">
+          <section>
+            {!db && <small>로컬 데모 · 서버 재시작 시 초기화</small>}
+            <fieldset disabled={busy}>
+              {id === "create" ? (
+                <Wizard send={send} />
+              ) : join ? (
+                <>
+                  {invite ? (
+                    <>
+                      <b>{invite.title}</b>
+                      <h2>{invite.name} 님, 맞으신가요?</h2>
+                      <p>본인에게 온 링크라면 바로 입장하세요.</p>
+                      <B onClick={() => send("join", code)}>입장하기</B>
+                      <B
+                        variant="ghost"
+                        onClick={() => {
+                          setCode("");
+                          setInvite(undefined);
+                        }}
+                      >
+                        다른 초대 사용
+                      </B>
+                    </>
+                  ) : busy ? (
+                    <p>초대장을 확인하고 있어요…</p>
+                  ) : (
+                    <>
+                      <h2>개인 초대로 입장하기</h2>
+                      <p>
+                        개인 링크를 열거나 여기에 붙여 넣으세요. 초대 코드만
+                        입력해도 됩니다.
+                      </p>
+                      <input
+                        placeholder="개인 링크 또는 코드"
+                        autoComplete="off"
+                        value={code}
+                        onChange={(e) =>
+                          setCode(e.target.value.trim().split("#").pop() || "")
+                        }
+                      />
+                      <B disabled={!code} onClick={() => inspect(id, code)}>
+                        초대 확인
+                      </B>
+                    </>
+                  )}
+                </>
+              ) : room ? (
+                editing && !room.closed ? (
+                  <Vote r={room} send={send} back={() => setEditing(false)} />
+                ) : (
+                  <Lobby r={room} vote={() => setEditing(true)} send={send} />
+                )
+              ) : (
+                <p>시상식에 연결 중입니다…</p>
+              )}
+            </fieldset>
+          </section>
+        </main>
+      )}
+      {error && (
+        <button role="alert" className="toast" onClick={() => setError("")}>
+          {error}　×
+        </button>
+      )}
+    </MotionConfig>
+  );
+}
+
+function Wizard({ send }: { send: Send }) {
+  const [step, S] = useState(0),
+    [title, T] = useState("우리들의 연말 시상식"),
+    [names, N] = useState(["", "", ""]),
+    [awards, A] = useState(preview.awards),
+    [self, Y] = useState(false),
+    [date, D] = useState(() =>
+      new Date(Date.now() + 86400000 - new Date().getTimezoneOffset() * 60000)
+        .toISOString()
+        .slice(0, 16),
+    );
+  const items = step === 1 ? names : awards,
+    set = step === 1 ? N : A,
+    label = step === 1 ? "참가자" : "시상 부문",
+    min = step === 1 ? 3 : 1,
+    max = step === 1 ? 30 : 12;
+  const cleaned = items.map((v) => v.trim());
+  return (
+    <>
+      <b>CREATE　/　0{step + 1} — 03</b>
+      <h2>{["시상식 만들기", "함께할 사람들", "시상 부문 정하기"][step]}</h2>
+      {!step ? (
+        <>
+          <label>
+            시상식 이름
+            <input
+              maxLength={36}
+              value={title}
+              onChange={(e) => T(e.target.value)}
+            />
+          </label>
+          <label>
+            투표 마감 · 내 기기 시간
+            <input
+              type="datetime-local"
+              value={date}
+              onChange={(e) => D(e.target.value)}
+            />
+          </label>
+          <p>전원이 제출하면 즉시 마감됩니다.</p>
+          <label className="flex gap-2">
+            <input type="checkbox" checked={self} onChange={() => Y(!self)} />
+            본인 투표 허용
+          </label>
+        </>
+      ) : (
+        <>
+          <p>
+            {step === 1
+              ? "주최자 포함 3~30명 · 별명은 서로 다르게 입력하세요."
+              : "1~12개 · 위에서부터 순서대로 발표해요."}
+          </p>
+          {step === 2 && (
+            <div className="awardSuggestions">
+              <strong>추천 시상 부문</strong>
+              <div className="flex flex-wrap gap-2 mt-3">
+                {[
+                  "올해의 지각왕",
+                  "올해의 명언상",
+                  "최고의 리액션상",
+                  "분위기 메이커상",
+                  "올해의 먹방상",
+                  "숨은 공로상",
+                  "올해의 패션상",
+                  "최고의 추억상",
+                  "올해의 성장상",
+                  "올해의 의리상",
+                ].map((example) => (
+                  <B
+                    key={example}
+                    variant="outline"
+                    className="h-9 px-3"
+                    disabled={
+                      cleaned.includes(example) ||
+                      (items.length >= max && cleaned.every(Boolean))
+                    }
+                    onClick={() => {
+                      const empty = cleaned.indexOf("");
+                      A(
+                        empty >= 0
+                          ? awards.map((award, index) =>
+                              index === empty ? example : award,
+                            )
+                          : [...awards, example],
+                      );
+                    }}
+                  >
+                    <Plus />
+                    {example}
+                  </B>
+                ))}
+              </div>
+            </div>
+          )}
+          {items.map((v, i) => (
+            <div className="flex items-center gap-2" key={i}>
+              <b className="w-8 shrink-0 whitespace-nowrap text-center tabular-nums tracking-normal">
+                {i + 1}
+              </b>
+              <input
+                aria-label={label + (i + 1)}
+                maxLength={step === 1 ? 14 : 24}
+                placeholder={
+                  step === 1 && !i ? "내 이름 (주최자)" : label + " 이름"
+                }
+                value={v}
+                onChange={(e) =>
+                  set(items.map((x, j) => (j === i ? e.target.value : x)))
+                }
+              />
+              <B
+                variant="ghost"
+                className="px-3"
+                aria-label="삭제"
+                disabled={items.length <= min || (step === 1 && !i)}
+                onClick={() => set(items.filter((_, j) => i !== j))}
+              >
+                <Trash2 />
+              </B>
+            </div>
+          ))}
+          <B
+            variant="outline"
+            disabled={items.length === max}
+            onClick={() => set([...items, ""])}
+          >
+            <Plus />
+            {label} 추가
+          </B>
+          {new Set(cleaned).size < items.length && cleaned.every(Boolean) && (
+            <p>중복된 이름을 수정해 주세요.</p>
+          )}
+        </>
+      )}
+      <nav>
+        <B
+          variant="ghost"
+          onClick={() => (step ? S(step - 1) : location.assign("/"))}
+        >
+          이전
+        </B>
+        <B
+          disabled={
+            !step
+              ? !title.trim() || !(Date.parse(date) > Date.now())
+              : !cleaned.every(Boolean) ||
+                new Set(cleaned).size !== items.length
+          }
+          onClick={() =>
+            step < 2
+              ? S(step + 1)
+              : send("create", {
+                  names: names.map((n) => n.trim()),
+                  awards: cleaned,
+                  self,
+                  title: title.trim(),
+                  deadline: Date.parse(date),
+                })
+          }
+        >
+          {step === 2 ? "시상식 열기" : "다음"}
+          <ArrowRight />
+        </B>
+      </nav>
+    </>
+  );
+}
+
+function Lobby({ r, vote, send }: { r: View; vote: () => void; send: Send }) {
+  const [copied, C] = useState(""),
+    [now, U] = useState(Date.now());
+  useEffect(() => {
+    const t = setInterval(() => U(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const secs = Math.max(0, Math.ceil((r.deadline - now) / 1000));
+  async function copy(code = "") {
+    const link =
+      location.origin +
+      location.pathname +
+      "?room=" +
+      new URLSearchParams(location.search).get("room") +
+      "&invite=1" +
+      (code ? "#" + code : "");
+    try {
+      await navigator.clipboard.writeText(link);
+      C(link);
+      setTimeout(() => C(""), 2000);
+    } catch {
+      prompt("링크 복사", link);
+    }
+  }
+  return (
+    <>
+      <b>
+        {r.closed ? "VOTING CLOSED" : "WAITING ROOM"}　·　{r.names[r.me]} 님
+      </b>
+      <h2>{r.title}</h2>
+      <button
+        className="switchSeat"
+        onClick={() => {
+          const id = new URLSearchParams(location.search).get("room");
+          sessionStorage.removeItem("recent");
+          sessionStorage.removeItem("seat-" + id);
+          location.replace("/?room=" + id + "&invite=1");
+        }}
+      >
+        공용 기기 · 다른 참가자로 전환
+      </button>
+      <p>
+        {r.closed
+          ? "투표 마감 · 주최자가 시작하면 무대가 열립니다."
+          : "남은 시간 " +
+            [Math.floor(secs / 3600), Math.floor(secs / 60) % 60, secs % 60]
+              .map((n) => String(n).padStart(2, "0"))
+              .join(" : ")}
+      </p>
+      {!r.closed ? (
+        <B onClick={vote}>
+          {r.mine ? "제출 완료 · 투표 수정" : "투표하기"}
+          <ArrowRight />
+        </B>
+      ) : (
+        !r.me && (
+          <B onClick={() => send("advance", -1)}>
+            시상식 시작
+            <Play />
+          </B>
+        )
+      )}
+      <div className="flex justify-between items-center mt-6">
+        <strong>
+          제출 {r.submitted.filter(Boolean).length} / {r.names.length}명
+        </strong>
+        <B variant="outline" onClick={() => copy()}>
+          <Copy />
+          공용 링크
+        </B>
+      </div>
+      {!r.me && (
+        <p>
+          개인 링크는 각자에게 따로 보내세요. 개인 링크는 코드 입력 없이 이름만
+          확인하면 됩니다.
+        </p>
+      )}
+      <p className="text-sm">
+        카메라를 눌러 {r.me ? "내" : "참가자"} 사진을 등록하세요. 사진은 이 방의
+        투표와 시상 화면에 표시됩니다.
+      </p>
+      {r.names.map((n, i) => (
+        <div
+          key={n}
+          className="flex justify-between items-center border-b border-white/10 py-3"
+        >
+          <div className="flex gap-3 items-center mr-2">
+            {r.me === 0 || r.me === i ? (
+              <PhotoEditor
+                r={r}
+                index={i}
+                save={(image) => send("photo", { image, index: i })}
+              />
+            ) : (
+              <Portrait r={r} name={n} />
+            )}
+            <span>
+              {n}
+              {!i ? " · 주최자" : ""}
+            </span>
+          </div>
+          {!r.me && i > 0 && !r.closed && !r.submitted[i] && !r.codes[i] ? (
+            <div className="flex flex-col items-end gap-1 shrink-0">
+              <b>대기 중</b>
+              <B
+                variant="outline"
+                className="h-9 px-3"
+                onClick={() => {
+                  if (
+                    confirm(
+                      n +
+                        " 님의 이전 초대를 해제하고 새 개인 링크를 발급할까요?",
+                    )
+                  )
+                    void send("reinvite", i);
+                }}
+              >
+                링크 재발급
+              </B>
+            </div>
+          ) : r.codes[i] ? (
+            <details>
+              <summary>개인 초대 · 링크 복사</summary>
+              <small>{r.codes[i]}</small>
+              <B variant="ghost" onClick={() => copy(r.codes[i])}>
+                <Copy />
+                개인 링크
+              </B>
+            </details>
+          ) : (
+            <b>
+              {r.submitted[i] ? "제출 완료" : r.closed ? "미제출" : "대기 중"}
+            </b>
+          )}
+        </div>
+      ))}
+      {copied && (
+        <div className="toast" role="status">
+          링크를 복사했습니다.
+        </div>
+      )}
+    </>
+  );
+}
+
+function Vote({ r, send, back }: { r: View; send: Send; back: () => void }) {
+  const [i, I] = useState(0),
+    [ballot, V] = useState<Ballot>(
+      r.mine || r.awards.map(() => ({ pick: -1, reason: "" })),
+    );
+  const v = ballot[i];
+  function update(item: Ballot[number]) {
+    V(ballot.map((x, j) => (j === i ? item : x)));
+  }
+  return (
+    <>
+      <b>
+        VOTE　/　{i + 1} — {ballot.length}
+      </b>
+      <h2>{r.awards[i]}</h2>
+      <b>{r.names[r.me]} 님의 투표</b>
+      <p>가장 잘 어울리는 한 사람을 선택하세요.</p>
+      <div className="grid grid-cols-2 gap-2">
+        {r.names.map((name, j) =>
+          r.self || j !== r.me ? (
+            <B
+              key={name}
+              className="whitespace-normal h-auto min-h-12"
+              aria-pressed={j === v.pick}
+              variant={j === v.pick ? "default" : "outline"}
+              onClick={() => update({ ...v, pick: j })}
+            >
+              <Portrait r={r} name={name} />
+              {name}
+            </B>
+          ) : null,
+        )}
+      </div>
+      <label>
+        추천 이유 (선택) · 수상 시 익명 공개
+        <textarea
+          maxLength={120}
+          value={v.reason}
+          onChange={(e) => update({ ...v, reason: e.target.value })}
+        />
+      </label>
+      <nav>
+        <B variant="ghost" onClick={() => (i ? I(i - 1) : back())}>
+          이전
+        </B>
+        <B
+          disabled={v.pick < 0}
+          onClick={() =>
+            i === ballot.length - 1 ? send("vote", ballot) : I(i + 1)
+          }
+        >
+          {i === ballot.length - 1 ? "투표 제출" : "다음"}
+        </B>
+      </nav>
+    </>
+  );
+}
