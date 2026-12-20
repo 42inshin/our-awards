@@ -1303,3 +1303,60 @@ section details small {
     transform: translate(18px, -45px);
   }
 }
+
+.roomStatusGroup {
+  margin-top: 16px;
+}
+.roomStatus {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #dcb978;
+  padding: 4px 0;
+}
+.roomStatus span {
+  font-weight: 400;
+  opacity: 0.65;
+}
+.roomStatus.voting {
+  color: #9dcbb4;
+}
+.roomStatus.live {
+  color: #f09b85;
+}
+.roomStatus.finished {
+  color: #aaacae;
+}
+.roomListItem {
+  border: 1px solid #96754a44;
+  border-radius: 10px;
+  background: #201711;
+  margin: 8px 0;
+}
+.roomListItem .myRoomCard {
+  margin: 0;
+  border: 0;
+  background: transparent;
+}
+.roomActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 0 9px 7px;
+}
+.roomEditDialog {
+  width: min(95vw, 480px);
+  max-height: 90svh;
+  overflow: auto;
+  padding: 22px;
+}
+.roomEditDialog h3 {
+  margin: 16px 0 6px;
+  color: var(--metal);
+  font-size: 15px;
+}
+.roomEditDialog nav {
+  margin: 20px 0 0;
+}

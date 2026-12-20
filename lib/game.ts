@@ -11,6 +11,7 @@ export type Ballot = { pick: number; reason: string }[];
 export type Room = Config & {
   photos?: string[];
   spotlight?: number;
+  ballotVersion?: number;
   users: string[];
   codes: string[];
   votes: (Ballot | null)[];
@@ -23,7 +24,16 @@ export type Result = {
   winners: string[];
   messages: string[];
 };
-export const end = (r: Config) => 1 + r.awards.length * 5;
+export function roomStatus(
+  r: Pick<Room, "step" | "closed" | "deadline" | "awards">,
+  now = Date.now(),
+): import("./my-rooms").RoomStatus {
+  if (r.step >= end(r)) return "finished";
+  if (r.step >= 0) return "live";
+  if (r.closed || now >= r.deadline) return "waiting";
+  return "voting";
+}
+export const end = (r: Pick<Config, "awards">) => 1 + r.awards.length * 5;
 export function check(
   ok: unknown,
   message = "입력 내용을 확인해 주세요.",
@@ -77,6 +87,105 @@ export function create(c: Config, user: string, now: number): Room {
     changed: now,
   };
 }
+export type RoomEdit = {
+  title: string;
+  notice: string;
+  deadline: number;
+  self: boolean;
+  awards: string[];
+  participants: { index: number | null; name: string }[];
+  ballotVersion?: number;
+};
+export function editRoom(r: Room, user: string, data: RoomEdit, now: number) {
+  check(r.users[0] === user, "주최자만 시상식을 수정할 수 있습니다.");
+  check(
+    valid(data.title, 36) &&
+      typeof data.notice === "string" &&
+      data.notice.length <= 500,
+    "제목과 공지글을 확인하세요.",
+  );
+  check(
+    (data.ballotVersion ?? 0) === (r.ballotVersion ?? 0),
+    "설정이 변경되었습니다. 새로고침 후 다시 수정하세요.",
+  );
+  const structuralChange =
+    JSON.stringify(data.awards) !== JSON.stringify(r.awards) ||
+    data.self !== r.self ||
+    !Array.isArray(data.participants) ||
+    data.participants.length !== r.names.length ||
+    data.participants.some(
+      (participant, index) =>
+        participant.index !== index || participant.name !== r.names[index],
+    );
+  const voting = !r.closed && now < r.deadline && r.step < 0;
+  check(
+    !structuralChange || (voting && !r.votes.some(Boolean)),
+    "투표가 시작되어 명단이나 부문을 변경할 수 없습니다.",
+  );
+  if (voting) {
+    check(
+      Number.isSafeInteger(data.deadline) &&
+        data.deadline > now &&
+        data.deadline <= now + 366 * 86400000,
+      "마감 시각을 확인하세요.",
+    );
+    if (structuralChange) {
+      check(
+        Array.isArray(data.participants) &&
+          data.participants.length >= 3 &&
+          data.participants.length <= 30 &&
+          data.participants[0].index === 0,
+        "참가자 명단을 확인하세요.",
+      );
+      const previous = data.participants.flatMap((p) =>
+        p.index === null ? [] : [p.index],
+      );
+      check(
+        new Set(previous).size === previous.length &&
+          previous.every(
+            (i) => Number.isInteger(i) && i >= 0 && i < r.names.length,
+          ) &&
+          r.users.every((u, i) => !u || previous.includes(i)),
+        "이미 입장한 참가자는 삭제할 수 없습니다.",
+      );
+      check(typeof data.self === "boolean", "본인 투표 설정을 확인하세요.");
+      create(
+        {
+          title: data.title,
+          notice: data.notice,
+          deadline: data.deadline,
+          self: data.self,
+          awards: data.awards,
+          names: data.participants.map((p) => p.name),
+        },
+        user,
+        now,
+      );
+      const originalUsers = r.users,
+        originalCodes = r.codes,
+        originalPhotos = r.photos;
+      r.names = data.participants.map((p) => p.name);
+      r.awards = data.awards;
+      r.self = data.self;
+      r.users = data.participants.map((p) =>
+        p.index === null ? "" : originalUsers[p.index],
+      );
+      r.codes = data.participants.map((p) =>
+        p.index === null
+          ? crypto.randomUUID().replaceAll("-", "").slice(0, 16)
+          : originalCodes[p.index],
+      );
+      r.photos = data.participants.map((p) =>
+        p.index === null ? "" : originalPhotos?.[p.index] || "",
+      );
+      r.votes = r.names.map(() => null);
+      r.ballotVersion = (r.ballotVersion ?? 0) + 1;
+    }
+    r.deadline = data.deadline;
+  }
+  r.title = data.title;
+  r.notice = data.notice.trim();
+}
 export function apply(
   r: Room,
   user: string,
@@ -96,7 +205,9 @@ export function apply(
     return;
   }
   check(me >= 0, "개인 초대 코드가 필요합니다.");
-  if (action === "notice") {
+  if (action === "edit") {
+    editRoom(r, user, data as RoomEdit, now);
+  } else if (action === "notice") {
     check(
       me === 0 && typeof data === "string" && data.length <= 500,
       "주최자만 공지글을 수정할 수 있습니다.",
@@ -130,8 +241,16 @@ export function apply(
     r.photos[index] = path;
   } else if (action === "vote") {
     check(!r.closed && now < r.deadline, "이미 마감됐습니다.");
-    check(Array.isArray(data) && data.length === r.awards.length);
-    r.votes[me] = data.map((v) => {
+    const submission = Array.isArray(data)
+      ? { version: 0, ballot: data }
+      : (data as { version: number; ballot: Ballot });
+    check(
+      submission?.version === (r.ballotVersion ?? 0),
+      "시상 부문이 변경되었습니다. 투표를 다시 시작해 주세요.",
+    );
+    const ballot = submission.ballot;
+    check(Array.isArray(ballot) && ballot.length === r.awards.length);
+    r.votes[me] = ballot.map((v) => {
       check(
         v &&
           Number.isInteger(v.pick) &&
@@ -204,6 +323,9 @@ export function view(r: Room, user: string) {
     step,
     me,
     notice: r.notice || "",
+    status: roomStatus(r),
+    ballotVersion: r.ballotVersion ?? 0,
+    joined: me === 0 ? r.users.map(Boolean) : [],
     spotlight: r.spotlight ?? 0,
     count: step % 5 === 2 ? result(r, Math.floor(step / 5)).nominees.length : 0,
     photos: r.photos ?? names.map(() => ""),

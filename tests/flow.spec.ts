@@ -108,6 +108,13 @@ test("three sessions, reveal, downloads and replay", async ({
       await click(p, "투표 제출");
     }),
   );
+  await expect(page.getByText("시상식 시작", { exact: true })).toBeVisible();
+  const roomUrl = page.url();
+  await page.goto("/?page=my");
+  await expect(
+    page.locator(".myRoomGroup").first().locator(".roomStatus.waiting"),
+  ).toBeVisible();
+  await page.goto(roomUrl);
   await page.setViewportSize({ width: 1440, height: 810 });
   for (const s of [
     "시상식 시작",
@@ -166,6 +173,12 @@ test("three sessions, reveal, downloads and replay", async ({
     expect(response.headers()["content-type"]).toContain("image/png");
   }
   await click(page, "피날레");
+  await expect(page.getByText("영광의 수상자들")).toBeVisible();
+  await page.goto("/?page=my");
+  await expect(
+    page.locator(".myRoomGroup").first().locator(".roomStatus.finished"),
+  ).toBeVisible();
+  await page.goto(roomUrl);
   await click(page, "상장 보기");
   await expect(proof).toBeVisible();
   await click(page, "상장 닫기");

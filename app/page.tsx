@@ -21,7 +21,7 @@ import { MotionConfig } from "motion/react";
 import { Button as B } from "@/components/ui/button";
 import { View, Ballot, end } from "@/lib/game";
 import { Portrait, PhotoEditor } from "@/components/portrait";
-import { saveRoom } from "@/lib/my-rooms";
+import { saveRoom, deleteSavedRoom } from "@/lib/my-rooms";
 import MyRooms from "@/components/my-rooms";
 import { api, db, selectSeat, rememberSeat, currentSeat } from "@/lib/client";
 import { suggestions } from "@/lib/suggestions";
@@ -102,6 +102,16 @@ export default function Home() {
         return;
       }
       if (n !== serial.current) return;
+      if (value.deleted) {
+        deleteSavedRoom(id);
+        setRoom(undefined);
+        setJoin(false);
+        setEditing(false);
+        history.replaceState(null, "", "/?page=my");
+        setId("my");
+        setError("삭제되었거나 찾을 수 없는 시상식입니다.");
+        return;
+      }
       setJoin(!!value.join);
       if (value.join) {
         setRoom(undefined);
@@ -109,14 +119,18 @@ export default function Home() {
       }
       if (!value.join) {
         setRoom(value);
-        saveRoom({
-          id,
-          scope: currentSeat(),
-          title: value.title,
-          name: value.names[value.me],
-          host: value.me === 0,
-          visited: Date.now(),
-        });
+        saveRoom(
+          {
+            id,
+            scope: currentSeat(),
+            title: value.title,
+            name: value.names[value.me],
+            host: value.me === 0,
+            visited: Date.now(),
+            status: value.status,
+          },
+          action === "join",
+        );
         if (action === "join") {
           rememberSeat(id);
           history.replaceState(null, "", "/?room=" + id);
@@ -344,7 +358,12 @@ export default function Home() {
                 </>
               ) : room ? (
                 editing && !room.closed ? (
-                  <Vote r={room} send={send} back={() => setEditing(false)} />
+                  <Vote
+                    key={room.ballotVersion}
+                    r={room}
+                    send={send}
+                    back={() => setEditing(false)}
+                  />
                 ) : (
                   <Lobby r={room} vote={() => setEditing(true)} send={send} />
                 )
@@ -931,7 +950,9 @@ function Vote({ r, send, back }: { r: View; send: Send; back: () => void }) {
         <B
           disabled={v.pick < 0}
           onClick={() =>
-            i === ballot.length - 1 ? send("vote", ballot) : I(i + 1)
+            i === ballot.length - 1
+              ? send("vote", { version: r.ballotVersion, ballot })
+              : I(i + 1)
           }
         >
           {i === ballot.length - 1 ? "투표 제출" : "다음"}

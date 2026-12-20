@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
 import { suggestions } from "@/lib/suggestions";
-import { check, create, view, apply, Room } from "@/lib/game";
+import { check, create, view, apply, Room, roomStatus } from "@/lib/game";
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL,
   key = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const memory = globalThis as typeof globalThis & {
@@ -91,6 +91,7 @@ export async function POST(req: NextRequest) {
             name: body.names[me],
             host: me === 0,
             visited: body.changed,
+            status: roomStatus(body),
           };
         }),
       );
@@ -140,7 +141,27 @@ export async function POST(req: NextRequest) {
         : null;
       check(!row?.error, "저장소 연결 실패");
       const r: Room = db ? row?.data?.body : structuredClone(rooms.get(id));
+      if (!r && action === "read") return reply({ deleted: true });
       check(r, "시상식을 찾을 수 없습니다.");
+      if (action === "delete") {
+        check(r.users[0] === user, "주최자만 시상식을 삭제할 수 있습니다.");
+        if (db) {
+          const { data: deleted, error } = await db
+            .from("award_rooms")
+            .delete()
+            .eq("id", id)
+            .eq("rev", row!.data!.rev)
+            .select("id")
+            .maybeSingle();
+          check(!error, "시상식을 삭제할 수 없습니다.");
+          if (!deleted) continue;
+          const paths = (r.photos || []).filter((p) =>
+            p.startsWith("portraits/" + id + "/"),
+          );
+          if (paths.length) await bucket!.remove(paths);
+        } else rooms.delete(id);
+        return reply({ deleted: true });
+      }
       const now = Date.now();
       const expired = !r.closed && now >= r.deadline;
       if (expired && !db) r.closed = r.deadline;

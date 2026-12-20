@@ -1,29 +1,95 @@
-import { useEffect, useState } from "react";
-import { recoverRooms } from "@/lib/client";
-import { savedRooms, saveRoom, openSavedRoom, SavedRoom } from "@/lib/my-rooms";
+import { useEffect, useState, useRef } from "react";
+import { recoverRooms, roomRequest } from "@/lib/client";
+import {
+  savedRooms,
+  reconcileRooms,
+  openSavedRoom,
+  hideRoom,
+  deleteSavedRoom,
+  SavedRoom,
+  RoomStatus,
+} from "@/lib/my-rooms";
+import { View, RoomEdit } from "@/lib/game";
 import { Button as B } from "./ui/button";
+import { ChevronUp, ChevronDown, Plus, Trash2 } from "lucide-react";
+
+const statuses: { key: RoomStatus; label: string }[] = [
+  { key: "voting", label: "투표 중" },
+  { key: "waiting", label: "시상 대기 중" },
+  { key: "live", label: "시상 진행 중" },
+  { key: "finished", label: "종료됨" },
+];
 
 export default function MyRooms() {
   const [rooms, setRooms] = useState<SavedRoom[]>([]);
+  const [error, setError] = useState("");
+  const [editing, setEditing] = useState<{ room: SavedRoom; view: View }>();
+  const [busy, setBusy] = useState(false);
+  const refreshVersion = useRef(0);
+  async function refresh() {
+    const version = ++refreshVersion.current;
+    try {
+      const { records, verifiedScopes } = await recoverRooms();
+      if (version === refreshVersion.current)
+        setRooms(reconcileRooms(records, verifiedScopes));
+    } catch {
+      if (version === refreshVersion.current)
+        setError("시상식 목록을 새로 불러오지 못했습니다.");
+    }
+  }
   useEffect(() => {
     setRooms(savedRooms());
-    recoverRooms()
-      .then((records) => {
-        for (const room of records) {
-          if (
-            !savedRooms().some(
-              (saved) => saved.id === room.id && saved.scope === room.scope,
-            )
-          )
-            saveRoom(room);
-        }
-        setRooms(savedRooms());
-      })
-      .catch(() => {});
+    void refresh();
+    const timer = window.setInterval(() => void refresh(), 15000);
+    const onFocus = () => void refresh();
+    window.addEventListener("focus", onFocus);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", onFocus);
+      refreshVersion.current++;
+    };
   }, []);
+  async function edit(room: SavedRoom) {
+    setBusy(true);
+    setError("");
+    try {
+      setEditing({ room, view: await roomRequest(room, "read") });
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function remove(room: SavedRoom) {
+    const message = room.host
+      ? "이 시상식을 삭제하면 모든 참가자의 링크가 무효화되고 결과도 삭제됩니다. 계속할까요?"
+      : "내 목록에서만 제거할까요? 개인 링크로 재입장할 수 있습니다.";
+    if (!confirm(message)) return;
+    setBusy(true);
+    setError("");
+    refreshVersion.current++;
+    try {
+      if (room.host) {
+        await roomRequest(room, "delete");
+        deleteSavedRoom(room.id);
+      } else hideRoom(room);
+      refreshVersion.current++;
+      setRooms(savedRooms());
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
     <>
       <h2>내 시상식</h2>
+      {error && <p role="alert">{error}</p>}
+      <div className="flex justify-end">
+        <B variant="ghost" className="h-9" onClick={() => refresh()}>
+          새로고침
+        </B>
+      </div>
       {[true, false].map((host) => {
         const items = rooms.filter((room) => room.host === host);
         return (
@@ -32,23 +98,61 @@ export default function MyRooms() {
               {host ? "내가 만든 시상식" : "초대받은 시상식"}{" "}
               <span>{items.length}</span>
             </h3>
-            {items.length ? (
-              items.map((room) => (
-                <button
-                  className="myRoomCard"
-                  key={room.id + room.scope}
-                  onClick={() => openSavedRoom(room)}
-                >
-                  <strong>{room.title}</strong>
-                  <small>
-                    {room.name} 님 · {host ? "주최자" : "참가자"}
-                  </small>
-                  <span aria-hidden>→</span>
-                </button>
-              ))
-            ) : (
+            {!items.length && (
               <p>아직 {host ? "만든" : "초대받은"} 시상식이 없어요.</p>
             )}
+            {statuses.map((status) => {
+              const section = items.filter(
+                (room) => (room.status || "voting") === status.key,
+              );
+              return (
+                section.length > 0 && (
+                  <div className="roomStatusGroup" key={status.key}>
+                    <div className={"roomStatus " + status.key}>
+                      {status.label} <span>{section.length}</span>
+                    </div>
+                    {section.map((room) => (
+                      <div className="roomListItem" key={room.id + room.scope}>
+                        <button
+                          className="myRoomCard"
+                          onClick={() => openSavedRoom(room)}
+                        >
+                          <strong>{room.title}</strong>
+                          <small>
+                            {room.name} 님 · {host ? "주최자" : "참가자"}
+                          </small>
+                          <span aria-hidden>→</span>
+                        </button>
+                        <div className="roomActions">
+                          {host && (
+                            <B
+                              variant="ghost"
+                              className="h-8 px-2"
+                              disabled={busy}
+                              onClick={() => edit(room)}
+                              aria-label={room.title + " 수정"}
+                            >
+                              수정
+                            </B>
+                          )}
+                          <B
+                            variant="ghost"
+                            className="h-8 px-2 text-red-300"
+                            disabled={busy}
+                            onClick={() => remove(room)}
+                            aria-label={
+                              room.title + (host ? " 삭제" : " 목록에서 제거")
+                            }
+                          >
+                            {host ? "삭제" : "목록에서 제거"}
+                          </B>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )
+              );
+            })}
           </div>
         );
       })}
@@ -59,6 +163,236 @@ export default function MyRooms() {
         이 브라우저에 참여 기록이 저장됩니다. 브라우저 데이터 삭제나 다른
         기기에서는 개인 링크로 다시 입장해야 합니다.
       </p>
+      {editing && (
+        <RoomEditor
+          view={editing.view}
+          close={() => setEditing(undefined)}
+          save={async (data) => {
+            await roomRequest(editing.room, "edit", data);
+            setEditing(undefined);
+            await refresh();
+          }}
+        />
+      )}
     </>
+  );
+}
+
+function RoomEditor({
+  view,
+  close,
+  save,
+}: {
+  view: View;
+  close: () => void;
+  save: (edit: RoomEdit) => Promise<void>;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [title, T] = useState(view.title),
+    [notice, N] = useState(view.notice),
+    [self, S] = useState(view.self);
+  const [deadline, D] = useState(
+    new Date(
+      view.deadline - new Date(view.deadline).getTimezoneOffset() * 60000,
+    )
+      .toISOString()
+      .slice(0, 16),
+  );
+  const [participants, P] = useState<RoomEdit["participants"]>(
+    view.names.map((name, index) => ({ name, index })),
+  );
+  const [awards, A] = useState(view.awards);
+  const [error, E] = useState(""),
+    [busy, Bs] = useState(false);
+  const voting = view.status === "voting";
+  const canEditRoster = voting && !view.submitted.some(Boolean);
+  useEffect(() => {
+    dialog.current?.showModal();
+  }, []);
+  function move(index: number, offset: number) {
+    A((previous) => {
+      const next = [...previous];
+      [next[index], next[index + offset]] = [next[index + offset], next[index]];
+      return next;
+    });
+  }
+  async function submit() {
+    Bs(true);
+    E("");
+    try {
+      await save({
+        ballotVersion: view.ballotVersion,
+        title: title.trim(),
+        notice,
+        deadline: Date.parse(deadline),
+        self,
+        awards: awards.map((a) => a.trim()),
+        participants: participants.map((p) => ({ ...p, name: p.name.trim() })),
+      });
+    } catch (e) {
+      E((e as Error).message);
+    } finally {
+      Bs(false);
+    }
+  }
+  return (
+    <dialog
+      ref={dialog}
+      className="roomEditDialog"
+      aria-label="시상식 수정"
+      onCancel={(e) => {
+        e.preventDefault();
+        if (!busy) close();
+      }}
+    >
+      <h2>시상식 수정</h2>
+      <fieldset disabled={busy}>
+        <label>
+          시상식 이름
+          <input
+            value={title}
+            maxLength={36}
+            onChange={(e) => T(e.target.value)}
+          />
+        </label>
+        <label>
+          주최자 안내문
+          <textarea
+            maxLength={500}
+            value={notice}
+            onChange={(e) => N(e.target.value)}
+          />
+        </label>
+        {voting && (
+          <label>
+            투표 마감
+            <input
+              type="datetime-local"
+              value={deadline}
+              onChange={(e) => D(e.target.value)}
+            />
+          </label>
+        )}
+        {canEditRoster ? (
+          <>
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={self} onChange={() => S(!self)} />
+              본인 투표 허용
+            </label>
+            <h3>참가자 명단</h3>
+            {participants.map((participant, i) => (
+              <div className="wizardRow" key={i}>
+                <input
+                  aria-label={"참가자" + (i + 1)}
+                  value={participant.name}
+                  maxLength={14}
+                  onChange={(e) =>
+                    P((previous) =>
+                      previous.map((p, j) =>
+                        j === i ? { ...p, name: e.target.value } : p,
+                      ),
+                    )
+                  }
+                />
+                <B
+                  variant="ghost"
+                  className="px-2"
+                  aria-label={"참가자 " + (i + 1) + " 삭제"}
+                  disabled={
+                    participants.length <= 3 ||
+                    (participant.index !== null &&
+                      view.joined[participant.index])
+                  }
+                  onClick={() =>
+                    P((previous) => previous.filter((_, j) => i !== j))
+                  }
+                >
+                  <Trash2 />
+                </B>
+              </div>
+            ))}
+            <B
+              variant="outline"
+              className="wizardAdd"
+              disabled={participants.length >= 30}
+              onClick={() =>
+                P((previous) => [...previous, { index: null, name: "" }])
+              }
+            >
+              <Plus />
+              참가자 추가
+            </B>
+            <h3>시상 부문</h3>
+            {awards.map((award, i) => (
+              <div className="wizardRow" key={i}>
+                <input
+                  aria-label={"시상 부문" + (i + 1)}
+                  value={award}
+                  maxLength={24}
+                  onChange={(e) =>
+                    A((previous) =>
+                      previous.map((a, j) => (j === i ? e.target.value : a)),
+                    )
+                  }
+                />
+                <div className="awardArrows">
+                  <button
+                    aria-label={i + 1 + "번 위로"}
+                    disabled={i === 0}
+                    onClick={() => move(i, -1)}
+                  >
+                    <ChevronUp size={16} />
+                  </button>
+                  <button
+                    aria-label={i + 1 + "번 아래로"}
+                    disabled={i === awards.length - 1}
+                    onClick={() => move(i, 1)}
+                  >
+                    <ChevronDown size={16} />
+                  </button>
+                </div>
+                <B
+                  variant="ghost"
+                  className="px-2"
+                  aria-label={"시상 부문 " + (i + 1) + " 삭제"}
+                  disabled={awards.length <= 1}
+                  onClick={() =>
+                    A((previous) => previous.filter((_, j) => i !== j))
+                  }
+                >
+                  <Trash2 />
+                </B>
+              </div>
+            ))}
+            <B
+              variant="outline"
+              className="wizardAdd"
+              disabled={awards.length >= 12}
+              onClick={() => A((previous) => [...previous, ""])}
+            >
+              <Plus />
+              시상 부문 추가
+            </B>
+            <p className="text-xs">
+              이미 입장한 참가자의 개인 링크는 유지됩니다.
+            </p>
+          </>
+        ) : (
+          <p className="text-xs">
+            투표가 제출되었거나 마감된 시상식은 참가자와 시상 부문을 변경할 수
+            없습니다.
+          </p>
+        )}
+        {error && <p role="alert">{error}</p>}
+        <nav>
+          <B variant="outline" onClick={close}>
+            취소
+          </B>
+          <B disabled={!title.trim()} onClick={submit}>
+            수정 저장
+          </B>
+        </nav>
+      </fieldset>
+    </dialog>
   );
 }

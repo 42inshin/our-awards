@@ -72,13 +72,19 @@ export async function api(action: string, id = "", data?: unknown) {
 }
 
 /** Recover rooms associated with anonymous sessions already stored on this browser. */
-export async function recoverRooms(): Promise<SavedRoom[]> {
+export async function recoverRooms(): Promise<{
+  records: SavedRoom[];
+  verifiedScopes: string[];
+}> {
   if (!db) {
     const records = await api("myRooms");
-    return records.map((record: Omit<SavedRoom, "scope">) => ({
-      ...record,
-      scope: "",
-    }));
+    return {
+      records: records.map((record: Omit<SavedRoom, "scope">) => ({
+        ...record,
+        scope: "",
+      })),
+      verifiedScopes: [""],
+    };
   }
   const knownScopes = new Set<string>([""]);
   for (let i = 0; i < localStorage.length; i++) {
@@ -86,8 +92,10 @@ export async function recoverRooms(): Promise<SavedRoom[]> {
     if (match) knownScopes.add(match[1]);
   }
   const records: SavedRoom[] = [];
+  const verifiedScopes: string[] = [];
   for (const knownScope of knownScopes) {
-    const lookup: ReturnType<typeof client> = knownScope === scope ? db : client(knownScope);
+    const lookup: ReturnType<typeof client> =
+      knownScope === scope ? db : client(knownScope);
     try {
       const session = (await lookup!.auth.getSession()).data.session;
       if (!session) continue;
@@ -101,6 +109,7 @@ export async function recoverRooms(): Promise<SavedRoom[]> {
       });
       if (!response.ok) continue;
       const rooms: Omit<SavedRoom, "scope">[] = await response.json();
+      verifiedScopes.push(knownScope);
       records.push(...rooms.map((room) => ({ ...room, scope: knownScope })));
     } catch {
       // Locally saved entries remain available if a session or connection fails.
@@ -108,5 +117,34 @@ export async function recoverRooms(): Promise<SavedRoom[]> {
       if (lookup !== db) lookup?.auth.stopAutoRefresh();
     }
   }
-  return records;
+  return { records, verifiedScopes };
+}
+
+export async function roomRequest(
+  room: SavedRoom,
+  action: string,
+  data?: unknown,
+) {
+  const lookup = room.scope === scope ? db : client(room.scope);
+  try {
+    const session = lookup
+      ? (await lookup.auth.getSession()).data.session
+      : null;
+    if (lookup && !session) throw Error("개인 링크로 다시 입장해 주세요.");
+    const res = await fetch("/api/room", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Seat": room.scope,
+        Authorization: "Bearer " + (session?.access_token || ""),
+      },
+      body: JSON.stringify({ action, id: room.id, data }),
+    });
+    const result = await res.json();
+    if (!res.ok || result.join || (result.deleted && action !== "delete"))
+      throw Error(result.error || "이 시상식에 접근할 수 없습니다.");
+    return result;
+  } finally {
+    if (lookup !== db) lookup?.auth.stopAutoRefresh();
+  }
 }
