@@ -219,6 +219,12 @@ dialog::backdrop {
 fieldset {
   min-width: 0;
 }
+.utility {
+  grid-template-columns: minmax(0, 1fr);
+}
+.utility > section {
+  min-width: 0;
+}
 section small {
   display: block;
   margin-bottom: 18px;
@@ -258,6 +264,26 @@ textarea {
   border-radius: 8px;
   margin: 9px 0;
   outline-color: #ffce80;
+}
+input[type="datetime-local"] {
+  display: block;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  inline-size: 100%;
+  min-height: 50px;
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-appearance: none;
+  appearance: none;
+}
+input[type="datetime-local"]::-webkit-date-and-time-value {
+  min-height: 1.5em;
+  text-align: left;
+}
+input[type="datetime-local"]::-webkit-datetime-edit {
+  padding: 0;
+  min-width: 0;
 }
 textarea {
   min-height: 100px;
@@ -1206,15 +1232,33 @@ section details small {
   user-select: none;
 }
 .wizardRow {
-  display: flex;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 32px;
   align-items: center;
   gap: 5px;
   border: 1px solid transparent;
   border-radius: 8px;
 }
-.wizardRow input {
-  flex: 1;
+.wizardRow.awardRow {
+  grid-template-columns: 22px 32px minmax(0, 1fr) 20px 32px;
+}
+.wizardIndex {
   min-width: 0;
+  white-space: nowrap;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  color: var(--metal);
+}
+.wizardRow input {
+  height: 50px;
+  min-width: 0;
+}
+.wizardRow .wizardDelete {
+  width: 32px;
+  padding: 0;
 }
 .wizardRow .awardGrip {
   color: #ba9a6f;
@@ -1248,11 +1292,43 @@ section details small {
   opacity: 0.25;
 }
 .wizardAdd {
-  display: flex;
+  justify-content: flex-start;
   width: 100%;
-  margin-top: 8px;
-  border-style: dashed;
-  height: 48px;
+  min-width: 0;
+  height: 50px;
+  margin: 9px 0;
+  padding: 0 12px;
+  border: 1px solid #59452e;
+  background: #080604;
+  color: #d8bd94;
+  font-weight: 500;
+}
+.wizardAdd:hover {
+  border-color: var(--metal);
+  background: #21170e;
+}
+.wizardAddRow .wizardIndex {
+  opacity: 0.5;
+}
+.wizardAddRow.awardRow .wizardIndex {
+  grid-column: 2;
+}
+@media (max-width: 420px) {
+  .wizardRow {
+    gap: 3px;
+    grid-template-columns: 26px minmax(0, 1fr) 32px;
+  }
+  .wizardRow.awardRow {
+    grid-template-columns: 18px 26px minmax(0, 1fr) 20px 32px;
+  }
+  .wizardRow .awardGrip {
+    width: 18px;
+  }
+  .wizardRow input,
+  .wizardAdd {
+    padding-inline: 9px;
+    font-size: 15px;
+  }
 }
 
 .photoPlaceholder {

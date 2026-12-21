@@ -555,6 +555,7 @@ function Wizard({ send }: { send: Send }) {
             <div
               className={
                 "wizardRow" +
+                (step === 2 ? " awardRow" : "") +
                 (dragging === i ? " dragging" : "") +
                 (dropTarget === i && dragging !== i ? " dropTarget" : "")
               }
@@ -596,9 +597,7 @@ function Wizard({ send }: { send: Send }) {
                   <GripVertical size={18} />
                 </button>
               )}
-              <b className="w-8 shrink-0 whitespace-nowrap text-center tabular-nums tracking-normal">
-                {i + 1}
-              </b>
+              <b className="wizardIndex">{i + 1}</b>
               <input
                 aria-label={label + (i + 1)}
                 maxLength={step === 1 ? 14 : 24}
@@ -632,7 +631,7 @@ function Wizard({ send }: { send: Send }) {
               )}
               <B
                 variant="ghost"
-                className="px-2"
+                className="wizardDelete"
                 aria-label="삭제"
                 disabled={items.length <= min || (step === 1 && !i)}
                 onClick={() => set(items.filter((_, j) => i !== j))}
@@ -641,15 +640,24 @@ function Wizard({ send }: { send: Send }) {
               </B>
             </div>
           ))}
-          <B
-            variant="outline"
-            className="wizardAdd"
-            disabled={items.length === max}
-            onClick={() => set([...items, ""])}
+          <div
+            className={
+              "wizardRow wizardAddRow" + (step === 2 ? " awardRow" : "")
+            }
           >
-            <Plus />
-            {label} 추가
-          </B>
+            <span className="wizardIndex" aria-hidden="true">
+              {items.length < max ? items.length + 1 : ""}
+            </span>
+            <B
+              variant="outline"
+              className="wizardAdd"
+              disabled={items.length === max}
+              onClick={() => set([...items, ""])}
+            >
+              <Plus />
+              {label} 추가
+            </B>
+          </div>
           {step === 2 && (
             <label className="flex items-start gap-2 text-sm">
               <input
