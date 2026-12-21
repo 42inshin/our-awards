@@ -27,6 +27,7 @@ import { api, db, selectSeat, rememberSeat, currentSeat } from "@/lib/client";
 import { suggestions } from "@/lib/suggestions";
 import { preview } from "@/lib/preview";
 import Stage from "@/components/stage";
+import { Particles } from "@/components/particles";
 
 type Send = (action: string, data?: unknown) => Promise<void>;
 export default function Home() {
@@ -249,19 +250,7 @@ export default function Home() {
       {!id ? (
         <main className="hero">
           <div className="ambient-light" aria-hidden="true" />
-          <div className="heroSparks" aria-hidden="true">
-            {Array.from({ length: 24 }, (_, i) => (
-              <span
-                key={i}
-                style={{
-                  left: 25 + ((i * 17) % 50) + "%",
-                  top: 12 + ((i * 29) % 42) + "%",
-                  animationDelay: -(i % 9) * 0.8 + "s",
-                  animationDuration: 5 + (i % 6) + "s",
-                }}
-              />
-            ))}
-          </div>
+          <Particles />
           <div className="titleBlock">
             <div className="eyebrow">우리들의 연말 시상식</div>
             <h1>OUR AWARDS</h1>
@@ -303,6 +292,7 @@ export default function Home() {
         />
       ) : (
         <main className="utility">
+          <Particles />
           <section>
             {!db && <small>로컬 데모 · 서버 재시작 시 초기화</small>}
             <fieldset disabled={busy}>

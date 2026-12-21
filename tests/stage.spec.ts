@@ -13,10 +13,12 @@ test("one portrait at a time and delayed reveal", async ({ page }) => {
     };
   });
   await page.goto("/?page=preview");
+  await expect(page.locator(".particle-ambient i")).toHaveCount(14);
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
   await button("소리 켜기").click();
   await button("첫 번째 부문").click();
+  await expect(page.locator(".particle-ceremony i")).toHaveCount(22);
   await button("후보 소개").click();
   for (const [i, name] of ["지우", "도윤", "하린"].entries()) {
     await expect(page.locator("h3")).toHaveText(name);
@@ -29,6 +31,7 @@ test("one portrait at a time and delayed reveal", async ({ page }) => {
     if (i < 2) await button("다음 후보").click();
   }
   await button("발표 준비").click();
+  await expect(page.locator(".particle-reveal i")).toHaveCount(34);
   await expect(button("수상자 공개")).toBeDisabled();
   await expect(page.locator("body")).toHaveAttribute("data-play", /^4\./);
   await expect(page.locator(".lineup .portrait")).toHaveCount(1);

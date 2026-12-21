@@ -5,6 +5,7 @@ import { end, View } from "@/lib/game";
 import { Button as B } from "./ui/button";
 import { Portrait } from "./portrait";
 import Exports from "./exports";
+import { Particles } from "./particles";
 
 import { cue } from "@/lib/music";
 export default function Stage({
@@ -65,6 +66,17 @@ export default function Stage({
       }
     >
       <div className="ambient-light" aria-hidden="true" />
+      <Particles
+        intensity={
+          done
+            ? "ceremony"
+            : p === 2 || p === 3
+              ? "reveal"
+              : step
+                ? "ceremony"
+                : "ambient"
+        }
+      />
       {step > 0 && !done && p >= 1 && p <= 3 && (
         <div className="lighting" aria-hidden="true">
           <div />
