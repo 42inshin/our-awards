@@ -68,20 +68,21 @@ for (const viewport of [
         path: "/private/tmp/oa-font-nominee-" + viewport.width + ".jpg",
       });
       await click("다음 후보");
-      await expect(page.locator(".nameOnly .caption h3")).toHaveText("도윤");
+      await expect(page.locator(".feature .caption h3")).toHaveText("도윤");
       await expectFont(
-        page.locator(".nameOnly .caption h3"),
+        page.locator(".feature .caption h3"),
         "Paperlogy",
         "700",
       );
-      await expect(page.locator(".nameOnly .portrait")).toHaveCount(0);
+      await expect(page.locator(".feature .portrait")).toHaveCount(1);
       await page.screenshot({
-        path: "/private/tmp/oa-font-nameonly-" + viewport.width + ".jpg",
+        path: "/private/tmp/oa-font-second-nominee-" + viewport.width + ".jpg",
       });
       await click("다음 후보");
       await click("발표 준비");
       await click("수상자 공개");
-      await expect(page.locator(".laureates")).toBeHidden();
+      await expect(page.locator(".laureates .portrait")).toHaveCount(1);
+      await expect(page.locator(".winnerBurst")).toHaveCount(0);
       await expectFont(page.locator(".stage h2").last(), "Paperlogy", "700");
       await page.screenshot({
         path: "/private/tmp/oa-font-winner-" + viewport.width + ".jpg",

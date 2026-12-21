@@ -33,3 +33,29 @@ export function Particles({
     </div>
   );
 }
+
+/** A one-shot burst that radiates from the winner's portrait or name. */
+export function WinnerBurst() {
+  return (
+    <div className="winnerBurst" aria-hidden="true">
+      {Array.from({ length: 44 }, (_, i) => {
+        const angle = (i * 137.508 * Math.PI) / 180;
+        const distance = 0.45 + ((i * 17) % 55) / 100;
+        return (
+          <span
+            key={i}
+            style={
+              {
+                "--burst-x": `${Math.cos(angle) * distance * 48}vw`,
+                "--burst-y": `${Math.sin(angle) * distance * 45}svh`,
+                "--burst-delay": `${(i % 7) * 0.055}s`,
+                "--burst-size": `${2 + (i % 3)}px`,
+                "--burst-duration": `${1.25 + (i % 5) * 0.22}s`,
+              } as React.CSSProperties
+            }
+          />
+        );
+      })}
+    </div>
+  );
+}

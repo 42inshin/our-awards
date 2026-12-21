@@ -5,7 +5,7 @@ import { end, View } from "@/lib/game";
 import { Button as B } from "./ui/button";
 import { Portrait } from "./portrait";
 import Exports from "./exports";
-import { Particles } from "./particles";
+import { Particles, WinnerBurst } from "./particles";
 
 import { cue } from "@/lib/music";
 export default function Stage({
@@ -68,13 +68,7 @@ export default function Stage({
       <div className="ambient-light" aria-hidden="true" />
       <Particles
         intensity={
-          done
-            ? "ceremony"
-            : p === 2 || p === 3
-              ? "reveal"
-              : step
-                ? "ceremony"
-                : "ambient"
+          done ? "ceremony" : p === 2 ? "reveal" : step ? "ceremony" : "ambient"
         }
       />
       {step > 0 && !done && p >= 1 && p <= 3 && (
@@ -206,19 +200,24 @@ export default function Stage({
                 </>
               ) : p === 3 ? (
                 <>
-                  <div
-                    className="laureates"
-                    hidden={
-                      !a?.winners.some((n) => r.photos[r.names.indexOf(n)])
-                    }
-                  >
-                    {a?.winners.map((n) => (
-                      <Portrait key={n} r={r} name={n} />
-                    ))}
+                  <div className="winnerFocus">
+                    {!motionOff && !!a?.winners.length && <WinnerBurst />}
+                    <div
+                      className="laureates"
+                      hidden={
+                        !a?.winners.some((n) => r.photos[r.names.indexOf(n)])
+                      }
+                    >
+                      {a?.winners.map((n) => (
+                        <Portrait key={n} r={r} name={n} />
+                      ))}
+                    </div>
+                    <Trophy className="mx-auto size-10 mb-1 text-amber-300" />
+                    <b>
+                      {(a?.winners.length || 0) > 1 ? "공동 수상" : "WINNER"}
+                    </b>
+                    <h2>{a?.winners.join(" · ")}</h2>
                   </div>
-                  <Trophy className="mx-auto size-10 mb-1 text-amber-300" />
-                  <b>{(a?.winners.length || 0) > 1 ? "공동 수상" : "WINNER"}</b>
-                  <h2>{a?.winners.join(" · ")}</h2>
                   {Array.from(new Set(a?.messages)).map((m, k) => (
                     <p key={k}>“{m}”</p>
                   ))}
@@ -263,6 +262,7 @@ export default function Stage({
         </nav>
       </div>
       {!motionOff &&
+        !done &&
         p === 3 &&
         Array.from({ length: 68 }, (_, k) => (
           <motion.i

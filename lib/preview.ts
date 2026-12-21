@@ -16,7 +16,7 @@ export const preview: View = {
   joined: [],
   spotlight: 0,
   count: 0,
-  photos: ["preview-0", "", "", "preview-3", "", "preview-5"],
+  photos: Array.from({ length: 6 }, (_, i) => `preview-${i}`),
   submitted: Array(6).fill(true),
   mine: null,
   results: [

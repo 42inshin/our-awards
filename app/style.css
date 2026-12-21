@@ -1606,3 +1606,50 @@ section details small {
   font-family: "Paperlogy", "Noto Serif KR", serif;
   font-weight: 700;
 }
+
+.winnerFocus {
+  position: relative;
+  isolation: isolate;
+}
+.winnerBurst {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+}
+.winnerBurst span {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  width: var(--burst-size);
+  height: var(--burst-size);
+  border-radius: 50%;
+  background: #fff0b6;
+  box-shadow:
+    0 0 10px 3px #ffbf5599,
+    0 0 23px #df8d38aa;
+  opacity: 0;
+  animation: winner-burst var(--burst-duration)
+    cubic-bezier(0.12, 0.65, 0.25, 1) var(--burst-delay) both;
+}
+@keyframes winner-burst {
+  0% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  12% {
+    opacity: 1;
+  }
+  60% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--burst-x), var(--burst-y), 0) scale(0.45);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .winnerBurst {
+    display: none;
+  }
+}
