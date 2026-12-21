@@ -22,22 +22,34 @@ export async function renderArtwork(
   const gold = poster ? "#ffda88" : "#946323",
     ink = poster ? "#fff9e8" : "#2a1a12";
   const dedication = "위 사람에게 이 상을 수여합니다.";
-  await document.fonts
-    .load(
-      '700 50px "Noto Serif KR"',
-      title +
-        award +
-        name +
-        date +
-        "상장" +
-        dedication +
-        "OUR AWARDS" +
-        JSON.stringify(results || []),
-    )
-    .catch(() => {});
-  function line(text: string, y: number, size: number, color = ink) {
+  const text =
+    title +
+    award +
+    name +
+    date +
+    "상장" +
+    dedication +
+    "OUR AWARDS" +
+    JSON.stringify(results || []);
+  await Promise.all([
+    document.fonts.load('700 50px "Noto Serif KR"', text),
+    document.fonts.load('700 50px "Paperlogy"', text),
+    document.fonts.load('800 50px "Paperlogy"', "OUR AWARDS"),
+    document.fonts.load('700 50px "Noto Sans KR Variable"', text),
+  ]).catch(() => {});
+  function line(
+    text: string,
+    y: number,
+    size: number,
+    color = ink,
+    style: "display" | "logo" | "classic" = poster ? "display" : "classic",
+  ) {
     g.fillStyle = color;
-    g.font = "700 " + w * size + 'px "Noto Serif KR", serif';
+    const family =
+      style === "classic"
+        ? '"Noto Serif KR", serif'
+        : '"Paperlogy", "Noto Sans KR Variable", sans-serif';
+    g.font = (style === "logo" ? "800 " : "700 ") + w * size + "px " + family;
     g.fillText(text, w / 2, h * y, w * 0.79);
   }
   g.textAlign = "center";
@@ -55,7 +67,7 @@ export async function renderArtwork(
     g.strokeRect(w * m, w * m, w * (1 - 2 * m), h - 2 * w * m);
   }
   if (results) {
-    line("O U R   A W A R D S", 0.32, 0.032, gold);
+    line("O U R   A W A R D S", 0.32, 0.032, gold, "logo");
     line(title, 0.38, 0.05);
     const groups = results.map(({ award, names }) => ({
       award,
@@ -143,10 +155,10 @@ export async function renderArtwork(
       }
       g.restore();
     }
-    line("O U R   A W A R D S", 0.197, 0.029, gold);
+    line("O U R   A W A R D S", 0.197, 0.029, gold, "logo");
     line("상　장", 0.325, 0.118);
-    line(award, 0.432, 0.062, gold);
-    line(name, 0.561, 0.096);
+    line(award, 0.432, 0.062, gold, "display");
+    line(name, 0.561, 0.096, ink, "display");
     g.fillStyle = metal;
     g.fillRect(w * 0.28, h * 0.597, w * 0.44, 4);
     line(dedication, 0.672, 0.042);

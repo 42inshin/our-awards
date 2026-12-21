@@ -47,6 +47,14 @@ test("three sessions, reveal, downloads and replay", async ({
       ).toBeVisible();
       await click(p, "입장하기");
       await expect(p.getByText("투표하기")).toBeVisible({ timeout: 15000 });
+      await p.setViewportSize({ width: 390, height: 844 });
+      const cta = p.getByRole("button", { name: "투표하기", exact: true });
+      const box = (await cta.boundingBox())!;
+      expect(box.height).toBeGreaterThanOrEqual(60);
+      expect(box.y + box.height).toBeLessThan(640);
+      await expect(p.getByRole("timer")).toBeVisible();
+      await p.screenshot({ path: "/private/tmp/oa-guest-lobby.jpg" });
+
       return p;
     }),
   );

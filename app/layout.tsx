@@ -1,5 +1,4 @@
 import "@fontsource-variable/noto-sans-kr";
-import "@fontsource/cinzel/latin-600.css";
 import "@fontsource/noto-serif-kr/700.css";
 import "./style.css";
 export const metadata = {

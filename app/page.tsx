@@ -322,7 +322,12 @@ export default function Home() {
                         모든 시상 부문에 투표한 뒤 제출하세요. 전원이 제출하거나
                         마감되면 주최자가 시상식을 진행합니다.
                       </p>
-                      <B onClick={() => send("join", code)}>입장하기</B>
+                      <B
+                        className="w-full h-13 text-base"
+                        onClick={() => send("join", code)}
+                      >
+                        입장하기
+                      </B>
                       <B
                         variant="ghost"
                         onClick={() => {
@@ -743,49 +748,87 @@ function Lobby({ r, vote, send }: { r: View; vote: () => void; send: Send }) {
   }
   return (
     <>
-      <b>
-        {r.closed ? "VOTING CLOSED" : "WAITING ROOM"}　·　{r.names[r.me]} 님
-      </b>
-      <h2>{r.title}</h2>
+      <div className="lobbyHeading">
+        <b>
+          {r.closed ? "VOTING CLOSED" : "WAITING ROOM"}　·　{r.names[r.me]} 님
+        </b>
+        <h2>{r.title}</h2>
+      </div>
+      <div className="votingFocus">
+        {r.closed ? (
+          <>
+            <div className="countdownCaption">투표가 마감되었습니다</div>
+            <h3>시상식 준비 중</h3>
+            <p>주최자가 시작하면 무대가 열립니다.</p>
+            {!r.me && (
+              <B className="votePrimary" onClick={() => send("advance", -1)}>
+                시상식 시작
+                <Play />
+              </B>
+            )}
+          </>
+        ) : (
+          <>
+            <div className="countdownCaption">투표 마감까지 남은 시간</div>
+            <div
+              className="lobbyCountdown"
+              role="timer"
+              aria-label="투표 마감까지 남은 시간"
+            >
+              {[
+                { value: Math.floor(secs / 3600), label: "시간" },
+                { value: Math.floor(secs / 60) % 60, label: "분" },
+                { value: secs % 60, label: "초" },
+              ].map((part, index) => (
+                <div className="countdownUnit" key={part.label}>
+                  {index > 0 && (
+                    <span className="countdownColon" aria-hidden="true">
+                      :
+                    </span>
+                  )}
+                  <strong>{String(part.value).padStart(2, "0")}</strong>
+                  <small>{part.label}</small>
+                </div>
+              ))}
+            </div>
+            <B className="votePrimary" onClick={vote}>
+              {r.mine ? "제출 완료 · 투표 수정" : "투표하기"}
+              <ArrowRight />
+            </B>
+            <small className="voteHint">
+              {r.mine
+                ? "마감 전까지 투표를 수정할 수 있어요."
+                : `${r.awards.length}개 부문 · 마감 전까지 투표할 수 있어요.`}
+            </small>
+          </>
+        )}
+        <div className="voteProgress">
+          <span>투표 현황</span>
+          <strong>
+            {r.submitted.filter(Boolean).length} / {r.names.length}명
+          </strong>
+          <div
+            role="progressbar"
+            aria-label="투표 완료 인원"
+            aria-valuemin={0}
+            aria-valuemax={r.names.length}
+            aria-valuenow={r.submitted.filter(Boolean).length}
+          >
+            <span
+              style={{
+                width:
+                  (100 * r.submitted.filter(Boolean).length) / r.names.length +
+                  "%",
+              }}
+            />
+          </div>
+        </div>
+      </div>
       {r.notice && <Notice text={r.notice} />}
       {r.me === 0 && <NoticeEditor r={r} send={send} />}
-      <button
-        className="switchSeat"
-        onClick={() => {
-          const id = new URLSearchParams(location.search).get("room");
-          sessionStorage.removeItem("recent");
-          sessionStorage.removeItem("seat-" + id);
-          location.replace("/?room=" + id + "&invite=1");
-        }}
-      >
-        공용 기기 · 다른 참가자로 전환
-      </button>
-      <p>
-        {r.closed
-          ? "투표 마감 · 주최자가 시작하면 무대가 열립니다."
-          : "남은 시간 " +
-            [Math.floor(secs / 3600), Math.floor(secs / 60) % 60, secs % 60]
-              .map((n) => String(n).padStart(2, "0"))
-              .join(" : ")}
-      </p>
-      {!r.closed ? (
-        <B onClick={vote}>
-          {r.mine ? "제출 완료 · 투표 수정" : "투표하기"}
-          <ArrowRight />
-        </B>
-      ) : (
-        !r.me && (
-          <B onClick={() => send("advance", -1)}>
-            시상식 시작
-            <Play />
-          </B>
-        )
-      )}
-      <div className="flex justify-between items-center mt-6">
-        <strong>
-          제출 {r.submitted.filter(Boolean).length} / {r.names.length}명
-        </strong>
-        <B variant="outline" onClick={() => copy()}>
+      <div className="lobbySecondary">
+        <h3>참가자</h3>
+        <B variant="ghost" className="h-9 px-2" onClick={() => copy()}>
           <Copy />
           공용 링크
         </B>
@@ -855,6 +898,17 @@ function Lobby({ r, vote, send }: { r: View; vote: () => void; send: Send }) {
           )}
         </div>
       ))}
+      <button
+        className="switchSeat lobbySwitch"
+        onClick={() => {
+          const id = new URLSearchParams(location.search).get("room");
+          sessionStorage.removeItem("recent");
+          sessionStorage.removeItem("seat-" + id);
+          location.replace("/?room=" + id + "&invite=1");
+        }}
+      >
+        공용 기기 · 다른 참가자로 전환
+      </button>
       {copied && (
         <div className="toast" role="status">
           링크를 복사했습니다.
@@ -916,7 +970,7 @@ function Vote({ r, send, back }: { r: View; send: Send; back: () => void }) {
       <b>
         VOTE　/　{i + 1} — {ballot.length}
       </b>
-      <h2>{r.awards[i]}</h2>
+      <h2 className="awardTitle">{r.awards[i]}</h2>
       <b>{r.names[r.me]} 님의 투표</b>
       <p>가장 잘 어울리는 한 사람을 선택하세요.</p>
       <div className="grid grid-cols-2 gap-2">

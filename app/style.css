@@ -1,4 +1,18 @@
 @import "tailwindcss";
+@font-face {
+  font-family: "Paperlogy";
+  src: url("/fonts/Paperlogy-7Bold.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Paperlogy";
+  src: url("/fonts/Paperlogy-8ExtraBold.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+}
 :root {
   color-scheme: dark;
   --metal: #f2cf90;
@@ -30,7 +44,10 @@ header {
   background: linear-gradient(#030100ae, transparent);
 }
 .brand {
-  font: 600 20px Cinzel;
+  font:
+    800 20px "Paperlogy",
+    "Noto Sans KR Variable",
+    sans-serif;
   letter-spacing: 2px;
   color: var(--metal);
   gap: 9px;
@@ -114,7 +131,10 @@ b {
   transform: rotate(180deg);
 }
 h1 {
-  font: 600 min(9vw, 11svh)/1.16 Cinzel;
+  font:
+    800 min(9vw, 11svh)/1.16 "Paperlogy",
+    "Noto Sans KR Variable",
+    sans-serif;
   letter-spacing: -0.035em;
   background: linear-gradient(
     #fff7ce 18%,
@@ -278,6 +298,8 @@ section nav {
   margin-top: 48px;
 }
 .stage h2 {
+  font-family: "Paperlogy", "Noto Sans KR Variable", sans-serif;
+  font-weight: 700;
   font-size: clamp(36px, 5vw, 84px);
   text-shadow: 0 5px 25px #bd772460;
 }
@@ -629,7 +651,10 @@ section details small {
 .caption h3,
 .lineup strong {
   display: block;
-  font: 700 clamp(42px, 6vw, 110px)/1.4 "Noto Serif KR";
+  font:
+    700 clamp(42px, 6vw, 110px)/1.4 "Paperlogy",
+    "Noto Sans KR Variable",
+    sans-serif;
   color: #fff1d0;
   text-shadow: 0 3px 32px #e9a8365c;
   margin: 12px 0 22px;
@@ -1088,7 +1113,7 @@ section details small {
     top: 51%;
   }
   .hero h1 {
-    font-size: clamp(35px, 10.7vw, 78px);
+    font-size: clamp(26px, 9.2vw, 78px);
   }
 }
 @media (min-aspect-ratio: 2/1) {
@@ -1359,4 +1384,156 @@ section details small {
 }
 .roomEditDialog nav {
   margin: 20px 0 0;
+}
+
+.lobbyHeading {
+  margin-bottom: 20px;
+}
+.lobbyHeading b {
+  color: #b5a28c;
+  letter-spacing: 0.08em;
+  font-size: 11px;
+}
+.lobbyHeading h2 {
+  margin: 9px 0 0;
+  line-height: 1.3;
+  font-size: clamp(24px, 4vw, 32px);
+}
+.votingFocus {
+  padding: 24px 20px 18px;
+  background: linear-gradient(160deg, #2a2016, #19130f);
+  border: 1px solid #9b784b66;
+  border-radius: 14px;
+  text-align: center;
+}
+.countdownCaption {
+  font-size: 13px;
+  color: #bfac90;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+}
+.lobbyCountdown {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: clamp(9px, 3vw, 20px);
+  margin: 12px 0 24px;
+  font-variant-numeric: tabular-nums;
+}
+.countdownUnit {
+  position: relative;
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.countdownUnit strong {
+  font-size: clamp(32px, 8vw, 56px);
+  font-weight: 700;
+  letter-spacing: -0.06em;
+  color: #f8e4bf;
+  line-height: 1.13;
+}
+.countdownUnit small {
+  color: #ac987c;
+  font-size: 11px;
+}
+.countdownColon {
+  position: absolute;
+  left: calc(-1 * clamp(9px, 3vw, 20px) / 2 - 2px);
+  top: 6px;
+  color: #b2946a;
+  font-size: clamp(20px, 5vw, 32px);
+}
+.votePrimary {
+  width: 100%;
+  height: 64px;
+  font-size: 19px;
+  justify-content: center;
+  border-radius: 10px;
+  box-shadow: 0 8px 22px #0004;
+}
+.votePrimary svg {
+  width: 21px;
+  height: 21px;
+}
+.voteHint {
+  display: block !important;
+  margin-top: 10px;
+  color: #b5a087;
+  font-size: 11px;
+}
+.voteProgress {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  text-align: left;
+  margin-top: 22px;
+  font-size: 12px;
+  color: #b9a487;
+}
+.voteProgress strong {
+  font-variant-numeric: tabular-nums;
+  color: #e0c69b;
+}
+.voteProgress [role="progressbar"] {
+  grid-column: 1/-1;
+  background: #100e0b;
+  height: 5px;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.voteProgress [role="progressbar"] > span {
+  display: block;
+  height: 100%;
+  background: #ceaa70;
+  transition: width 0.4s;
+}
+.votingFocus h3 {
+  font-size: clamp(26px, 5vw, 36px);
+  font-family: "Noto Serif KR", serif;
+  color: #f6e2bd;
+  margin: 14px 0;
+}
+.lobbySecondary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 26px;
+  border-top: 1px solid #96754a33;
+  padding-top: 15px;
+}
+.lobbySecondary h3 {
+  font-size: 15px;
+  font-weight: 700;
+  color: #d9c4a6;
+}
+.lobbySwitch {
+  display: block;
+  margin-top: 22px;
+  font-size: 12px;
+  color: #998675;
+}
+@media (max-width: 480px) {
+  .votingFocus {
+    padding: 22px 14px 16px;
+  }
+  .lobbyCountdown {
+    gap: 14px;
+  }
+  .countdownUnit strong {
+    font-size: clamp(31px, 10vw, 44px);
+  }
+  .countdownColon {
+    left: -10px;
+  }
+  .votePrimary {
+    height: 62px;
+  }
+}
+
+.awardTitle,
+.credits b,
+.credits p {
+  font-family: "Paperlogy", "Noto Sans KR Variable", sans-serif;
+  font-weight: 700;
 }
