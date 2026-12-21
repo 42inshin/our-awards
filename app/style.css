@@ -1,17 +1,12 @@
 @import "tailwindcss";
+/* Paperlogy is used for Hangul only. Latin keeps the original typefaces. */
 @font-face {
   font-family: "Paperlogy";
   src: url("/fonts/Paperlogy-7Bold.woff2") format("woff2");
   font-style: normal;
   font-weight: 700;
   font-display: swap;
-}
-@font-face {
-  font-family: "Paperlogy";
-  src: url("/fonts/Paperlogy-8ExtraBold.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 800;
-  font-display: swap;
+  unicode-range: U+1100-11FF, U+3130-318F, U+A960-A97F, U+AC00-D7FF;
 }
 :root {
   color-scheme: dark;
@@ -44,10 +39,7 @@ header {
   background: linear-gradient(#030100ae, transparent);
 }
 .brand {
-  font:
-    800 20px "Paperlogy",
-    "Noto Sans KR Variable",
-    sans-serif;
+  font: 600 20px Cinzel;
   letter-spacing: 2px;
   color: var(--metal);
   gap: 9px;
@@ -131,10 +123,7 @@ b {
   transform: rotate(180deg);
 }
 h1 {
-  font:
-    800 min(9vw, 11svh)/1.16 "Paperlogy",
-    "Noto Sans KR Variable",
-    sans-serif;
+  font: 600 min(9vw, 11svh)/1.16 Cinzel;
   letter-spacing: -0.035em;
   background: linear-gradient(
     #fff7ce 18%,
@@ -240,7 +229,8 @@ b {
 }
 h2 {
   font:
-    700 clamp(25px, 4vw, 34px)/1.45 "Noto Serif KR",
+    700 clamp(25px, 4vw, 34px)/1.45 "Paperlogy",
+    "Noto Serif KR",
     serif;
   margin: 12px 0 20px;
   color: #ffe4ad;
@@ -298,7 +288,7 @@ section nav {
   margin-top: 48px;
 }
 .stage h2 {
-  font-family: "Paperlogy", "Noto Sans KR Variable", sans-serif;
+  font-family: "Paperlogy", "Noto Serif KR", serif;
   font-weight: 700;
   font-size: clamp(36px, 5vw, 84px);
   text-shadow: 0 5px 25px #bd772460;
@@ -653,8 +643,8 @@ section details small {
   display: block;
   font:
     700 clamp(42px, 6vw, 110px)/1.4 "Paperlogy",
-    "Noto Sans KR Variable",
-    sans-serif;
+    "Noto Serif KR",
+    serif;
   color: #fff1d0;
   text-shadow: 0 3px 32px #e9a8365c;
   margin: 12px 0 22px;
@@ -1113,7 +1103,7 @@ section details small {
     top: 51%;
   }
   .hero h1 {
-    font-size: clamp(26px, 9.2vw, 78px);
+    font-size: clamp(35px, 10.7vw, 78px);
   }
 }
 @media (min-aspect-ratio: 2/1) {
@@ -1490,7 +1480,8 @@ section details small {
 }
 .votingFocus h3 {
   font-size: clamp(26px, 5vw, 36px);
-  font-family: "Noto Serif KR", serif;
+  font-family: "Paperlogy", "Noto Serif KR", serif;
+  font-weight: 700;
   color: #f6e2bd;
   margin: 14px 0;
 }
@@ -1534,6 +1525,6 @@ section details small {
 .awardTitle,
 .credits b,
 .credits p {
-  font-family: "Paperlogy", "Noto Sans KR Variable", sans-serif;
+  font-family: "Paperlogy", "Noto Serif KR", serif;
   font-weight: 700;
 }

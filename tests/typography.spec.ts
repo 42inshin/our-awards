@@ -1,24 +1,24 @@
 import { test, expect, type Locator } from "@playwright/test";
 
-async function expectPaperlogy(locator: Locator, weight: string) {
+async function expectFont(locator: Locator, family: string, weight: string) {
   await expect(locator).toBeVisible();
-  const font = await locator.evaluate(async (element) => {
+  const font = await locator.evaluate(async (element, family) => {
     const style = getComputedStyle(element);
     await document.fonts.ready;
     const loaded = await document.fonts.load(
-      style.fontWeight + ' 32px "Paperlogy"',
+      style.fontWeight + ' 32px "' + family + '"',
       element.textContent || "OUR AWARDS",
     );
     return {
       family: style.fontFamily,
       weight: style.fontWeight,
       fontLoaded: loaded.some(
-        (face) => face.status === "loaded" && face.family === "Paperlogy",
+        (face) => face.status === "loaded" && face.family === family,
       ),
       fits: element.scrollWidth <= element.clientWidth + 2,
     };
-  });
-  expect(font.family).toContain("Paperlogy");
+  }, family);
+  expect(font.family).toContain(family);
   expect(font.weight).toBe(weight);
   expect(font.fontLoaded).toBe(true);
   expect(font.fits).toBe(true);
@@ -33,26 +33,50 @@ for (const viewport of [
     async ({ page }) => {
       await page.setViewportSize(viewport);
       await page.goto("/");
-      await expectPaperlogy(page.locator(".brand"), "800");
-      await expectPaperlogy(page.locator(".hero h1"), "800");
+      await expectFont(page.locator(".brand"), "Cinzel", "600");
+      await expectFont(page.locator(".hero h1"), "Cinzel", "600");
       await page.screenshot({
         path: "/private/tmp/oa-font-home-" + viewport.width + ".jpg",
       });
-      await page.getByRole("link", { name: "시상식 미리보기" }).click();
+      await page.getByRole("button", { name: "이용 방법" }).click();
+      await expectFont(
+        page.getByRole("dialog").getByRole("heading", { name: "이용 방법" }),
+        "Paperlogy",
+        "700",
+      );
+      await page.getByRole("button", { name: "닫기" }).click();
+      await page.getByRole("link", { name: "시상식 만들기" }).click();
+      await expectFont(
+        page.getByRole("heading", { name: "시상식 만들기" }),
+        "Paperlogy",
+        "700",
+      );
+      await page.goto("/?page=preview");
       const click = (name: string) =>
         page.getByRole("button", { name, exact: true }).click();
       await click("첫 번째 부문");
-      await expectPaperlogy(page.locator(".stage h2").first(), "700");
+      await expectFont(page.locator(".stage h2").first(), "Paperlogy", "700");
       await click("후보 소개");
-      await expectPaperlogy(page.locator(".caption h3"), "700");
+      await expectFont(page.locator(".caption h3"), "Paperlogy", "700");
       await page.screenshot({
         path: "/private/tmp/oa-font-nominee-" + viewport.width + ".jpg",
       });
       await click("다음 후보");
+      await expect(page.locator(".nameOnly .caption h3")).toHaveText("도윤");
+      await expectFont(
+        page.locator(".nameOnly .caption h3"),
+        "Paperlogy",
+        "700",
+      );
+      await expect(page.locator(".nameOnly .portrait")).toHaveCount(0);
+      await page.screenshot({
+        path: "/private/tmp/oa-font-nameonly-" + viewport.width + ".jpg",
+      });
       await click("다음 후보");
       await click("발표 준비");
       await click("수상자 공개");
-      await expectPaperlogy(page.locator(".stage h2").last(), "700");
+      await expect(page.locator(".laureates")).toBeHidden();
+      await expectFont(page.locator(".stage h2").last(), "Paperlogy", "700");
       await page.screenshot({
         path: "/private/tmp/oa-font-winner-" + viewport.width + ".jpg",
       });

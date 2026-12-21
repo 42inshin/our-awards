@@ -34,7 +34,6 @@ export async function renderArtwork(
   await Promise.all([
     document.fonts.load('700 50px "Noto Serif KR"', text),
     document.fonts.load('700 50px "Paperlogy"', text),
-    document.fonts.load('800 50px "Paperlogy"', "OUR AWARDS"),
     document.fonts.load('700 50px "Noto Sans KR Variable"', text),
   ]).catch(() => {});
   function line(
@@ -46,10 +45,10 @@ export async function renderArtwork(
   ) {
     g.fillStyle = color;
     const family =
-      style === "classic"
+      style !== "display"
         ? '"Noto Serif KR", serif'
-        : '"Paperlogy", "Noto Sans KR Variable", sans-serif';
-    g.font = (style === "logo" ? "800 " : "700 ") + w * size + "px " + family;
+        : '"Paperlogy", "Noto Serif KR", serif';
+    g.font = "700 " + w * size + "px " + family;
     g.fillText(text, w / 2, h * y, w * 0.79);
   }
   g.textAlign = "center";
