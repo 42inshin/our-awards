@@ -1089,7 +1089,9 @@ section details small {
   position: fixed;
 }
 .hero > .titleBlock,
-.hero > small,
+.hero > small {
+  z-index: 1;
+}
 .stage > .screen,
 .utility > section {
   position: relative;

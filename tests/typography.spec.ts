@@ -35,6 +35,12 @@ for (const viewport of [
       await page.goto("/");
       await expectFont(page.locator(".brand"), "Cinzel", "600");
       await expectFont(page.locator(".hero h1"), "Cinzel", "600");
+      const title = await page.locator(".titleBlock").boundingBox();
+      const hero = await page.locator(".hero").boundingBox();
+      const footer = await page.locator(".hero > small").boundingBox();
+      expect(title!.y - hero!.y).toBeGreaterThan(hero!.height * 0.5);
+      expect(title!.y + title!.height).toBeLessThan(footer!.y);
+      expect(footer!.y).toBeGreaterThan(hero!.height * 0.85);
       await page.screenshot({
         path: "/private/tmp/oa-font-home-" + viewport.width + ".jpg",
       });
