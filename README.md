@@ -10,6 +10,12 @@
 
 </div>
 
+## 시상식 하이라이트
+
+![후보 소개부터 수상자 발표까지 이어지는 실제 시상식 연출](docs/screenshots/ceremony.gif)
+
+[실제 무대에서 미리보기 체험하기](https://our-awards-seven.vercel.app/?page=preview)
+
 ![OUR AWARDS 메인 화면](docs/screenshots/home.jpg)
 
 ## 우리만의 시상식을 열어보세요
