@@ -10,17 +10,17 @@
 
 </div>
 
-## 시상식 하이라이트
-
-![후보 소개부터 수상자 발표까지 이어지는 실제 시상식 연출](docs/screenshots/ceremony.gif)
-
-[실제 무대에서 미리보기 체험하기](https://our-awards-seven.vercel.app/?page=preview)
-
-![OUR AWARDS 메인 화면](docs/screenshots/home.jpg)
+<img src="docs/screenshots/home.jpg" alt="OUR AWARDS 메인 화면" width="800" />
 
 ## 우리만의 시상식을 열어보세요
 
 올해 가장 많이 웃게 해 준 친구, 묵묵히 팀을 챙겨 준 동료, 언제나 함께 있어 준 사람. 각자의 추억에 어울리는 상을 만들고, 서로에게 마음을 전해 보세요. 투표부터 후보 소개, 수상자 발표, 상장 수여까지 하나의 링크에서 즐길 수 있습니다.
+
+### 시상식 하이라이트
+
+<img src="docs/screenshots/ceremony.gif" alt="후보 소개부터 수상자 발표까지 이어지는 실제 시상식 연출" width="800" />
+
+[실제 무대에서 미리보기 체험하기](https://our-awards-seven.vercel.app/?page=preview)
 
 ## 시상식은 이렇게 진행돼요
 
@@ -32,19 +32,19 @@
 
 각 시상 부문의 후보들이 무대 조명과 함께 한 명씩 등장합니다. 사진을 등록해 나만의 시상식을 꾸밀 수 있습니다.
 
-![후보자 소개 화면](docs/screenshots/nominee.jpg)
+<img src="docs/screenshots/nominee.jpg" alt="후보자 소개 화면" width="800" />
 
 ### 긴장감 넘치는 수상자 발표
 
 후보들이 한자리에 모인 뒤, 드럼롤과 함께 수상자를 발표합니다. 금빛 파티클과 색종이, 축하 음악이 수상 순간을 채웁니다. 공동 수상도 지원합니다.
 
-![수상자 발표 화면](docs/screenshots/winner.jpg)
+<img src="docs/screenshots/winner.jpg" alt="수상자 발표 화면" width="800" />
 
 ### 오래 간직하는 상장과 수상 포스터
 
 각 수상자에게 맞춤 상장을 수여합니다. 상장은 미리 보고 확대할 수 있으며, PNG 또는 인쇄용 PDF로 저장하거나 공유할 수 있습니다. 시상식이 끝나면 전체 수상 포스터도 확인하세요.
 
-![상장 수여 화면](docs/screenshots/certificate.jpg)
+<img src="docs/screenshots/certificate.jpg" alt="상장 수여 화면" width="800" />
 
 ## 어디서든 함께
 
