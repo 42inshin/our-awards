@@ -12,7 +12,15 @@ import {
 import { View, RoomEdit } from "@/lib/game";
 import { Button as B } from "./ui/button";
 import { PhotoEditor } from "./portrait";
-import { Camera, ChevronUp, ChevronDown, HelpCircle, Plus, Trash2 } from "lucide-react";
+import {
+  Camera,
+  ChevronUp,
+  ChevronDown,
+  GripVertical,
+  HelpCircle,
+  Plus,
+  Trash2,
+} from "lucide-react";
 
 const statuses: { key: RoomStatus; label: string }[] = [
   { key: "voting", label: "투표 중" },
@@ -216,19 +224,29 @@ function RoomEditor({
   const [awards, A] = useState(view.awards);
   const [error, E] = useState(""),
     [busy, Bs] = useState(false),
-    [help, H] = useState(false);
+    [help, H] = useState(false),
+    [dragging, setDragging] = useState<number | null>(null),
+    [dropTarget, setDropTarget] = useState<number | null>(null);
   const voting = view.status === "voting";
   const canEditPeople = view.step < 0;
   const canEditRoster = voting && !view.submitted.some(Boolean);
   useEffect(() => {
     dialog.current?.showModal();
   }, []);
-  function move(index: number, offset: number) {
+  function moveAward(from: number, to: number) {
+    if (to < 0 || to >= awards.length || from === to) return;
     A((previous) => {
       const next = [...previous];
-      [next[index], next[index + offset]] = [next[index + offset], next[index]];
+      const [award] = next.splice(from, 1);
+      next.splice(to, 0, award);
       return next;
     });
+  }
+  function targetAt(x: number, y: number) {
+    const row = document
+      .elementFromPoint(x, y)
+      ?.closest<HTMLElement>("[data-edit-award-row]");
+    return row ? Number(row.dataset.editAwardRow) : null;
   }
   async function submit() {
     Bs(true);
@@ -421,7 +439,48 @@ function RoomEditor({
             <h3>시상 부문</h3>
             <div className="editList">
               {awards.map((award, i) => (
-                <div className="editAwardRow" key={i}>
+                <div
+                  className={
+                    "editAwardRow" +
+                    (dragging === i ? " dragging" : "") +
+                    (dropTarget === i && dragging !== i ? " dropTarget" : "")
+                  }
+                  key={i}
+                  data-edit-award-row={i}
+                >
+                  <button
+                    type="button"
+                    className="awardGrip"
+                    aria-label={`${i + 1}번 시상 부문 순서 변경`}
+                    onPointerDown={(e) => {
+                      if (e.button !== 0) return;
+                      e.currentTarget.setPointerCapture(e.pointerId);
+                      setDragging(i);
+                      setDropTarget(i);
+                    }}
+                    onPointerMove={(e) => {
+                      if (e.currentTarget.hasPointerCapture(e.pointerId))
+                        setDropTarget(targetAt(e.clientX, e.clientY));
+                    }}
+                    onPointerUp={(e) => {
+                      const target = targetAt(e.clientX, e.clientY);
+                      if (target !== null) moveAward(i, target);
+                      setDragging(null);
+                      setDropTarget(null);
+                    }}
+                    onPointerCancel={() => {
+                      setDragging(null);
+                      setDropTarget(null);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+                        e.preventDefault();
+                        moveAward(i, i + (e.key === "ArrowUp" ? -1 : 1));
+                      }
+                    }}
+                  >
+                    <GripVertical size={16} />
+                  </button>
                   <input
                     aria-label={"시상 부문" + (i + 1)}
                     placeholder="시상 부문 이름"
@@ -438,7 +497,7 @@ function RoomEditor({
                       type="button"
                       aria-label={i + 1 + "번 위로"}
                       disabled={i === 0}
-                      onClick={() => move(i, -1)}
+                      onClick={() => moveAward(i, i - 1)}
                     >
                       <ChevronUp size={16} />
                     </button>
@@ -446,7 +505,7 @@ function RoomEditor({
                       type="button"
                       aria-label={i + 1 + "번 아래로"}
                       disabled={i === awards.length - 1}
-                      onClick={() => move(i, 1)}
+                      onClick={() => moveAward(i, i + 1)}
                     >
                       <ChevronDown size={16} />
                     </button>
@@ -466,6 +525,7 @@ function RoomEditor({
               ))}
             </div>
             <div className="editAwardRow editAddRow">
+              <span aria-hidden="true" />
               <B
                 variant="outline"
                 className="wizardAdd editAdd"

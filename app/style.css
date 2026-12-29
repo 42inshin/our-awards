@@ -1608,9 +1608,28 @@ section details small {
 }
 .editAwardRow {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 24px 36px;
+  grid-template-columns: 22px minmax(0, 1fr) 24px 36px;
   align-items: center;
   gap: 6px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+}
+.editAwardRow .awardGrip {
+  color: #ba9a6f;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 42px;
+  cursor: grab;
+  touch-action: none;
+}
+.editAwardRow.dragging {
+  opacity: 0.6;
+}
+.editAwardRow.dropTarget {
+  border-color: #e5b970;
+  background: #e5b97012;
 }
 .editParticipantRow input,
 .editAwardRow input {

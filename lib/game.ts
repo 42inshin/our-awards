@@ -67,7 +67,7 @@ export function create(c: Config, user: string, now: number): Room {
   check(
     c.notice === undefined ||
       (typeof c.notice === "string" && c.notice.length <= 500),
-    "공지글은 500자 이하로 작성해 주세요.",
+    "안내문은 500자 이하로 작성해 주세요.",
   );
   return {
     title,
@@ -102,7 +102,7 @@ export function editRoom(r: Room, user: string, data: RoomEdit, now: number) {
     valid(data.title, 36) &&
       typeof data.notice === "string" &&
       data.notice.length <= 500,
-    "제목과 공지글을 확인하세요.",
+    "제목과 안내문을 확인하세요.",
   );
   check(
     (data.ballotVersion ?? 0) === (r.ballotVersion ?? 0),
@@ -224,7 +224,7 @@ export function apply(
   } else if (action === "notice") {
     check(
       me === 0 && typeof data === "string" && data.length <= 500,
-      "주최자만 공지글을 수정할 수 있습니다.",
+      "주최자만 안내문을 수정할 수 있습니다.",
     );
     r.notice = data.trim();
   } else if (action === "reinvite") {

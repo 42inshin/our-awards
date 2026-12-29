@@ -47,6 +47,9 @@ export default function Stage({
   }, [step, motionOff, done, p, moment]);
   const last = i === r.awards.length - 1;
   useEffect(() => {
+    if (audio && !done && step === 0) return cue(audio, "opening");
+  }, [audio, done, step]);
+  useEffect(() => {
     if (audio && !done && (p === 2 || p === 3))
       return cue(audio, p === 2 ? "roll" : last ? "grand" : "fanfare");
   }, [audio, step, p, done, last]);

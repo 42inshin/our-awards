@@ -39,6 +39,62 @@ export default function Home() {
     [error, setError] = useState(""),
     [audio, setAudio] = useState<AudioContext>(),
     [editing, setEditing] = useState(false);
+  const audioRef = useRef<AudioContext | undefined>(undefined);
+  audioRef.current = audio;
+  const SOUND_KEY = "our-awards:sound";
+  function enableSound() {
+    if (audioRef.current && audioRef.current.state !== "closed") {
+      void audioRef.current.resume();
+      return;
+    }
+    const a = new AudioContext();
+    audioRef.current = a;
+    void a.resume();
+    warmup(a);
+    setAudio(a);
+  }
+  function disableSound() {
+    const current = audioRef.current;
+    audioRef.current = undefined;
+    if (current && current.state !== "closed") void current.close();
+    setAudio(undefined);
+  }
+  function toggleSound() {
+    if (audioRef.current) {
+      try {
+        localStorage.setItem(SOUND_KEY, "0");
+      } catch {}
+      disableSound();
+    } else {
+      try {
+        localStorage.setItem(SOUND_KEY, "1");
+      } catch {}
+      enableSound();
+    }
+  }
+  useEffect(() => {
+    try {
+      if (localStorage.getItem(SOUND_KEY) === "1") enableSound();
+    } catch {}
+    const unlock = () => {
+      if (audioRef.current?.state === "suspended")
+        void audioRef.current.resume();
+    };
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== SOUND_KEY) return;
+      if (e.newValue === "1") enableSound();
+      else disableSound();
+    };
+    window.addEventListener("pointerdown", unlock);
+    window.addEventListener("keydown", unlock);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.removeEventListener("pointerdown", unlock);
+      window.removeEventListener("keydown", unlock);
+      window.removeEventListener("storage", onStorage);
+      disableSound();
+    };
+  }, []);
   const guide = useRef<HTMLDialogElement>(null),
     serial = useRef(0);
   const [invite, setInvite] = useState<{
@@ -69,8 +125,21 @@ export default function Home() {
     const pageshow = (e: PageTransitionEvent) => {
       if (e.persisted) location.reload();
     };
+    const popstate = () => {
+      const q = new URLSearchParams(location.search);
+      const rid = q.get("room") || "";
+      if (rid) location.reload();
+      else {
+        setRoom(undefined);
+        setJoin(false);
+        setEditing(false);
+        setError("");
+        setId(q.get("page") || "");
+      }
+    };
     window.addEventListener("hashchange", reload);
     window.addEventListener("pageshow", pageshow);
+    window.addEventListener("popstate", popstate);
     if (!init.current) {
       init.current = true;
       const q = new URLSearchParams(location.search),
@@ -90,6 +159,7 @@ export default function Home() {
     return () => {
       window.removeEventListener("hashchange", reload);
       window.removeEventListener("pageshow", pageshow);
+      window.removeEventListener("popstate", popstate);
     };
   }, []);
   const live = id.length === 36;
@@ -192,17 +262,7 @@ export default function Home() {
           <button
             aria-label={audio ? "소리 끄기" : "소리 켜기"}
             aria-pressed={!!audio}
-            onClick={() => {
-              if (audio) {
-                void audio.close();
-                setAudio(undefined);
-              } else {
-                const a = new AudioContext();
-                void a.resume();
-                warmup(a);
-                setAudio(a);
-              }
-            }}
+            onClick={toggleSound}
           >
             {audio ? <Volume2 /> : <VolumeX />}
             <span>{audio ? "소리 켜짐" : "소리 꺼짐"}</span>
@@ -262,7 +322,16 @@ export default function Home() {
                 </a>
               </B>
               <B variant="outline" asChild>
-                <a href="/?page=preview">
+                <a
+                  href="/?page=preview"
+                  onClick={(e) => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)
+                      return;
+                    e.preventDefault();
+                    history.pushState(null, "", "/?page=preview");
+                    setId("preview");
+                  }}
+                >
                   <Play fill="currentColor" />
                   시상식 미리보기
                 </a>
@@ -935,7 +1004,7 @@ function NoticeEditor({ r, send }: { r: View; send: Send }) {
           setEditing(false);
         }}
       >
-        공지 저장
+        안내문 저장
       </B>
       <B variant="ghost" onClick={() => setEditing(false)}>
         취소
@@ -949,7 +1018,7 @@ function NoticeEditor({ r, send }: { r: View; send: Send }) {
         setEditing(true);
       }}
     >
-      {r.notice ? "공지 수정" : "공지 추가"}
+      {r.notice ? "안내문 수정" : "안내문 추가"}
     </button>
   );
 }
