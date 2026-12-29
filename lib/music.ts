@@ -1,4 +1,16 @@
-type Cue = "roll" | "fanfare";
+export type Cue = "roll" | "fanfare" | "grand" | "finale";
+const files: Record<Cue, string> = {
+  roll: "/audio/roll.mp3",
+  fanfare: "/audio/fanfare.mp3",
+  grand: "/audio/grand.m4a",
+  finale: "/audio/finale.m4a",
+};
+const volumes: Record<Cue, number> = {
+  roll: 0.69,
+  fanfare: 0.78,
+  grand: 0.85,
+  finale: 0.78,
+};
 const buffers = new WeakMap<AudioContext, Map<Cue, Promise<AudioBuffer>>>();
 function load(context: AudioContext, name: Cue) {
   let bank = buffers.get(context);
@@ -8,7 +20,7 @@ function load(context: AudioContext, name: Cue) {
   }
   let audio = bank.get(name);
   if (!audio) {
-    audio = fetch("/audio/" + name + ".mp3")
+    audio = fetch(files[name])
       .then((response) => response.arrayBuffer())
       .then((bytes) => context.decodeAudioData(bytes));
     bank.set(name, audio);
@@ -19,12 +31,14 @@ function load(context: AudioContext, name: Cue) {
 export function warmup(context: AudioContext) {
   void load(context, "roll");
   void load(context, "fanfare");
+  void load(context, "grand");
+  void load(context, "finale");
 }
 export function cue(context: AudioContext, name: Cue) {
   let active = true;
   const source = context.createBufferSource(),
     gain = context.createGain();
-  gain.gain.value = name === "roll" ? 0.69 : 0.78;
+  gain.gain.value = volumes[name];
   source.connect(gain).connect(context.destination);
   source.onended = () => {
     source.disconnect();

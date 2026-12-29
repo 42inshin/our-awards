@@ -124,6 +124,24 @@ test("room edits preserve claimed seats and reject stale votes", () => {
   );
   apply(r, "A", "edit", { ...edit, ballotVersion: 1, title: "제목 수정" }, 4);
   assert.equal(r.title, "제목 수정");
+  apply(
+    r,
+    "A",
+    "edit",
+    {
+      ...edit,
+      ballotVersion: 1,
+      title: "제목 수정",
+      participants: [
+        { index: 0, name: "호스트" },
+        { index: 1, name: "새이름" },
+        { index: 2, name: "c" },
+      ],
+    },
+    5,
+  );
+  assert.deepEqual(r.names, ["호스트", "새이름", "c"]);
+  assert.equal(r.votes[1]?.[0].pick, 2);
 });
 
 test("room status reflects deadline, closed voting, live and finish", () => {

@@ -108,20 +108,34 @@ export function editRoom(r: Room, user: string, data: RoomEdit, now: number) {
     (data.ballotVersion ?? 0) === (r.ballotVersion ?? 0),
     "설정이 변경되었습니다. 새로고침 후 다시 수정하세요.",
   );
+  const sameSeats =
+    Array.isArray(data.participants) &&
+    data.participants.length === r.names.length &&
+    data.participants.every((participant, index) => participant.index === index);
+  const renameChange =
+    sameSeats &&
+    data.participants.some((participant, index) => participant.name !== r.names[index]);
   const structuralChange =
     JSON.stringify(data.awards) !== JSON.stringify(r.awards) ||
     data.self !== r.self ||
-    !Array.isArray(data.participants) ||
-    data.participants.length !== r.names.length ||
-    data.participants.some(
-      (participant, index) =>
-        participant.index !== index || participant.name !== r.names[index],
-    );
+    !sameSeats;
   const voting = !r.closed && now < r.deadline && r.step < 0;
   check(
     !structuralChange || (voting && !r.votes.some(Boolean)),
     "투표가 시작되어 명단이나 부문을 변경할 수 없습니다.",
   );
+  check(
+    !renameChange || r.step < 0,
+    "시상식이 시작되어 참가자 이름을 변경할 수 없습니다.",
+  );
+  if (renameChange && !structuralChange) {
+    const names = data.participants.map((p) => p.name);
+    check(
+      new Set(names).size === names.length && names.every((v) => valid(v, 14)),
+      "참가자 이름에 빈칸이나 중복이 없는지 확인하세요.",
+    );
+    r.names = names;
+  }
   if (voting) {
     check(
       Number.isSafeInteger(data.deadline) &&

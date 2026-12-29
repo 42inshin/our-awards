@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { Trophy, ArrowRight, RotateCcw } from "lucide-react";
 import { end, View } from "@/lib/game";
@@ -45,10 +45,20 @@ export default function Stage({
     );
     return () => clearTimeout(timer);
   }, [step, motionOff, done, p, moment]);
+  const last = i === r.awards.length - 1;
   useEffect(() => {
     if (audio && !done && (p === 2 || p === 3))
-      return cue(audio, p === 2 ? "roll" : "fanfare");
-  }, [audio, step, p, done]);
+      return cue(audio, p === 2 ? "roll" : last ? "grand" : "fanfare");
+  }, [audio, step, p, done, last]);
+  // 진행 중에 피날레에 도달했을 때만 재생 (새로고침으로 이미 끝난 방에 들어오면 무음)
+  const live = useRef(false);
+  useEffect(() => {
+    if (!done) {
+      live.current = true;
+      return;
+    }
+    if (audio && live.current) return cue(audio, "finale");
+  }, [audio, done]);
   const labels = [
     "후보 소개",
     more ? "다음 후보" : "발표 준비",

@@ -11,7 +11,8 @@ import {
 } from "@/lib/my-rooms";
 import { View, RoomEdit } from "@/lib/game";
 import { Button as B } from "./ui/button";
-import { ChevronUp, ChevronDown, Plus, Trash2 } from "lucide-react";
+import { PhotoEditor } from "./portrait";
+import { Camera, ChevronUp, ChevronDown, HelpCircle, Plus, Trash2 } from "lucide-react";
 
 const statuses: { key: RoomStatus; label: string }[] = [
   { key: "voting", label: "투표 중" },
@@ -167,6 +168,15 @@ export default function MyRooms() {
         <RoomEditor
           view={editing.view}
           close={() => setEditing(undefined)}
+          savePhoto={async (index, image) => {
+            const next = await roomRequest(editing.room, "photo", {
+              index,
+              image,
+            });
+            setEditing((current) =>
+              current ? { ...current, view: next } : current,
+            );
+          }}
           save={async (data) => {
             await roomRequest(editing.room, "edit", data);
             setEditing(undefined);
@@ -182,10 +192,12 @@ function RoomEditor({
   view,
   close,
   save,
+  savePhoto,
 }: {
   view: View;
   close: () => void;
   save: (edit: RoomEdit) => Promise<void>;
+  savePhoto: (index: number, image: string) => Promise<void>;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [title, T] = useState(view.title),
@@ -203,8 +215,10 @@ function RoomEditor({
   );
   const [awards, A] = useState(view.awards);
   const [error, E] = useState(""),
-    [busy, Bs] = useState(false);
+    [busy, Bs] = useState(false),
+    [help, H] = useState(false);
   const voting = view.status === "voting";
+  const canEditPeople = view.step < 0;
   const canEditRoster = voting && !view.submitted.some(Boolean);
   useEffect(() => {
     dialog.current?.showModal();
@@ -245,8 +259,42 @@ function RoomEditor({
         if (!busy) close();
       }}
     >
-      <h2>시상식 수정</h2>
-      <fieldset disabled={busy}>
+      <div className="roomEditHeader">
+        <h2>시상식 수정</h2>
+        <button
+          type="button"
+          className="editHelpBtn"
+          aria-label="수정 규칙 도움말"
+          aria-expanded={help}
+          onClick={() => H((v) => !v)}
+        >
+          <HelpCircle size={18} />
+        </button>
+      </div>
+      {help && (
+        <div className="editHelpBox" role="region" aria-label="수정 규칙 안내">
+          <ul>
+            <li>
+              <strong>시상식 이름 · 안내문</strong>: 언제든 수정할 수 있어요.
+            </li>
+            <li>
+              <strong>투표 마감 시각</strong>: 투표가 끝나기 전까지 변경할 수
+              있어요.
+            </li>
+            <li>
+              <strong>참가자 이름 · 사진</strong>: 시상식이 시작되기 전까지
+              수정할 수 있어요. 투표가 시작된 뒤에도 기존 표는 유지돼요.
+            </li>
+            <li>
+              <strong>참가자 추가·삭제 · 시상 부문 · 본인 투표</strong>:
+              아무도 투표하기 전까지만 변경할 수 있어요. 이미 입장한 참가자는
+              삭제할 수 없고, 기존 개인 링크는 유지돼요.
+            </li>
+          </ul>
+        </div>
+      )}
+      <div className="roomEditBody">
+        <fieldset disabled={busy}>
         <label>
           시상식 이름
           <input
@@ -273,126 +321,189 @@ function RoomEditor({
             />
           </label>
         )}
+        {canEditRoster && (
+          <label className="flex items-center gap-2">
+            <input type="checkbox" checked={self} onChange={() => S(!self)} />
+            본인 투표 허용
+          </label>
+        )}
+        {canEditPeople && (
+          <>
+            <h3>참가자 이름 · 사진</h3>
+            <p className="text-xs editHint">
+              카메라를 눌러 사진을 등록·삭제하고 이름을 수정할 수 있어요.
+            </p>
+            <div className="editList">
+              {participants.map((participant, i) => (
+                <div
+                  className={
+                    "editParticipantRow" +
+                    (canEditRoster ? " withDelete" : "")
+                  }
+                  key={participant.index ?? "new-" + i}
+                >
+                  {participant.index !== null ? (
+                    <PhotoEditor
+                      r={view}
+                      index={participant.index}
+                      save={async (image) => {
+                        E("");
+                        try {
+                          await savePhoto(participant.index!, image);
+                        } catch (e) {
+                          E((e as Error).message);
+                        }
+                      }}
+                    />
+                  ) : (
+                    <div
+                      className="photoEdit editPhotoPending"
+                      title="저장 후 사진을 등록할 수 있어요"
+                    >
+                      <span className="photoPlaceholder">
+                        <Camera size={18} />
+                      </span>
+                    </div>
+                  )}
+                  <input
+                    aria-label={"참가자" + (i + 1)}
+                    placeholder={i === 0 ? "내 이름 (주최자)" : "참가자 이름"}
+                    value={participant.name}
+                    maxLength={14}
+                    onChange={(e) =>
+                      P((previous) =>
+                        previous.map((p, j) =>
+                          j === i ? { ...p, name: e.target.value } : p,
+                        ),
+                      )
+                    }
+                  />
+                  {canEditRoster && (
+                    <B
+                      variant="ghost"
+                      className="editDelete"
+                      aria-label={"참가자 " + (i + 1) + " 삭제"}
+                      disabled={
+                        participants.length <= 3 ||
+                        (participant.index !== null &&
+                          view.joined[participant.index])
+                      }
+                      onClick={() =>
+                        P((previous) => previous.filter((_, j) => i !== j))
+                      }
+                    >
+                      <Trash2 size={16} />
+                    </B>
+                  )}
+                </div>
+              ))}
+            </div>
+            {canEditRoster && (
+              <div className="editParticipantRow withDelete editAddRow">
+                <span aria-hidden="true" />
+                <B
+                  variant="outline"
+                  className="wizardAdd editAdd"
+                  disabled={participants.length >= 30}
+                  onClick={() =>
+                    P((previous) => [...previous, { index: null, name: "" }])
+                  }
+                >
+                  <Plus />
+                  참가자 추가
+                </B>
+              </div>
+            )}
+          </>
+        )}
         {canEditRoster ? (
           <>
-            <label className="flex items-center gap-2">
-              <input type="checkbox" checked={self} onChange={() => S(!self)} />
-              본인 투표 허용
-            </label>
-            <h3>참가자 명단</h3>
-            {participants.map((participant, i) => (
-              <div className="wizardRow" key={i}>
-                <input
-                  aria-label={"참가자" + (i + 1)}
-                  value={participant.name}
-                  maxLength={14}
-                  onChange={(e) =>
-                    P((previous) =>
-                      previous.map((p, j) =>
-                        j === i ? { ...p, name: e.target.value } : p,
-                      ),
-                    )
-                  }
-                />
-                <B
-                  variant="ghost"
-                  className="px-2"
-                  aria-label={"참가자 " + (i + 1) + " 삭제"}
-                  disabled={
-                    participants.length <= 3 ||
-                    (participant.index !== null &&
-                      view.joined[participant.index])
-                  }
-                  onClick={() =>
-                    P((previous) => previous.filter((_, j) => i !== j))
-                  }
-                >
-                  <Trash2 />
-                </B>
-              </div>
-            ))}
-            <B
-              variant="outline"
-              className="wizardAdd"
-              disabled={participants.length >= 30}
-              onClick={() =>
-                P((previous) => [...previous, { index: null, name: "" }])
-              }
-            >
-              <Plus />
-              참가자 추가
-            </B>
             <h3>시상 부문</h3>
-            {awards.map((award, i) => (
-              <div className="wizardRow" key={i}>
-                <input
-                  aria-label={"시상 부문" + (i + 1)}
-                  value={award}
-                  maxLength={24}
-                  onChange={(e) =>
-                    A((previous) =>
-                      previous.map((a, j) => (j === i ? e.target.value : a)),
-                    )
-                  }
-                />
-                <div className="awardArrows">
-                  <button
-                    aria-label={i + 1 + "번 위로"}
-                    disabled={i === 0}
-                    onClick={() => move(i, -1)}
+            <div className="editList">
+              {awards.map((award, i) => (
+                <div className="editAwardRow" key={i}>
+                  <input
+                    aria-label={"시상 부문" + (i + 1)}
+                    placeholder="시상 부문 이름"
+                    value={award}
+                    maxLength={24}
+                    onChange={(e) =>
+                      A((previous) =>
+                        previous.map((a, j) => (j === i ? e.target.value : a)),
+                      )
+                    }
+                  />
+                  <div className="awardArrows">
+                    <button
+                      type="button"
+                      aria-label={i + 1 + "번 위로"}
+                      disabled={i === 0}
+                      onClick={() => move(i, -1)}
+                    >
+                      <ChevronUp size={16} />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={i + 1 + "번 아래로"}
+                      disabled={i === awards.length - 1}
+                      onClick={() => move(i, 1)}
+                    >
+                      <ChevronDown size={16} />
+                    </button>
+                  </div>
+                  <B
+                    variant="ghost"
+                    className="editDelete"
+                    aria-label={"시상 부문 " + (i + 1) + " 삭제"}
+                    disabled={awards.length <= 1}
+                    onClick={() =>
+                      A((previous) => previous.filter((_, j) => i !== j))
+                    }
                   >
-                    <ChevronUp size={16} />
-                  </button>
-                  <button
-                    aria-label={i + 1 + "번 아래로"}
-                    disabled={i === awards.length - 1}
-                    onClick={() => move(i, 1)}
-                  >
-                    <ChevronDown size={16} />
-                  </button>
+                    <Trash2 size={16} />
+                  </B>
                 </div>
-                <B
-                  variant="ghost"
-                  className="px-2"
-                  aria-label={"시상 부문 " + (i + 1) + " 삭제"}
-                  disabled={awards.length <= 1}
-                  onClick={() =>
-                    A((previous) => previous.filter((_, j) => i !== j))
-                  }
-                >
-                  <Trash2 />
-                </B>
-              </div>
-            ))}
-            <B
-              variant="outline"
-              className="wizardAdd"
-              disabled={awards.length >= 12}
-              onClick={() => A((previous) => [...previous, ""])}
-            >
-              <Plus />
-              시상 부문 추가
-            </B>
+              ))}
+            </div>
+            <div className="editAwardRow editAddRow">
+              <B
+                variant="outline"
+                className="wizardAdd editAdd"
+                disabled={awards.length >= 12}
+                onClick={() => A((previous) => [...previous, ""])}
+              >
+                <Plus />
+                시상 부문 추가
+              </B>
+            </div>
             <p className="text-xs">
               이미 입장한 참가자의 개인 링크는 유지됩니다.
             </p>
           </>
         ) : (
           <p className="text-xs">
-            투표가 제출되었거나 마감된 시상식은 참가자와 시상 부문을 변경할 수
-            없습니다.
+            {canEditPeople
+              ? "투표가 시작되어 참가자 추가·삭제와 시상 부문은 변경할 수 없지만, 이름과 사진은 수정할 수 있습니다."
+              : "시상식이 시작되어 참가자와 시상 부문은 변경할 수 없습니다."}
           </p>
         )}
-        {error && <p role="alert">{error}</p>}
+        </fieldset>
+      </div>
+      <div className="roomEditFooter">
+        {error && (
+          <p role="alert" className="editError">
+            {error}
+          </p>
+        )}
         <nav>
-          <B variant="outline" onClick={close}>
+          <B variant="outline" disabled={busy} onClick={close}>
             취소
           </B>
-          <B disabled={!title.trim()} onClick={submit}>
+          <B disabled={busy || !title.trim()} onClick={submit}>
             수정 저장
           </B>
         </nav>
-      </fieldset>
+      </div>
     </dialog>
   );
 }
