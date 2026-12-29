@@ -312,9 +312,9 @@ export default function Home() {
           <div className="ambient-light" aria-hidden="true" />
           <Particles />
           <div className="titleBlock">
-            <div className="eyebrow">우리들의 연말 시상식</div>
+            <div className="eyebrow">우리들의 시상식</div>
             <h1>OUR AWARDS</h1>
-            <p>함께한 한 해, 우리만의 상으로 기억해요.</p>
+            <p>함께한 시간, 우리만의 상으로 기억해요.</p>
             <nav>
               <B asChild>
                 <a href="/?page=create">
@@ -449,7 +449,7 @@ export default function Home() {
 
 function Wizard({ send }: { send: Send }) {
   const [step, S] = useState(0),
-    [title, T] = useState("우리들의 연말 시상식"),
+    [title, T] = useState("우리들의 시상식"),
     [notice, setNotice] = useState(""),
     [names, N] = useState(["", "", ""]),
     [awards, A] = useState(preview.awards),

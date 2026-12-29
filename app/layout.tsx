@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   title,
   description,
   applicationName: "OUR AWARDS",
-  keywords: ["시상식", "연말 시상식", "투표", "어워즈", "OUR AWARDS"],
+  keywords: ["시상식", "우리들의 시상식", "투표", "어워즈", "OUR AWARDS"],
   openGraph: {
     type: "website",
     locale: "ko_KR",

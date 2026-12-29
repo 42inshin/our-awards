@@ -1,6 +1,6 @@
 import { View } from "./game";
 export const preview: View = {
-  title: "우리들의 연말 시상식",
+  title: "우리들의 시상식",
   names: ["지우", "도윤", "하린", "민재", "유나", "준호"],
   awards: ["올해의 웃음 제조기상", "올해의 다정상", "올해의 대상"],
   self: false,
