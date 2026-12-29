@@ -1,49 +1,25 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <defs>
-    <radialGradient id="bg" cx="50%" cy="28%" r="72%">
-      <stop offset="0%" stop-color="#3a2114" />
-      <stop offset="55%" stop-color="#1a0d09" />
+    <radialGradient id="bg" cx="50%" cy="35%" r="70%">
+      <stop offset="0%" stop-color="#331d12" />
+      <stop offset="65%" stop-color="#170b08" />
       <stop offset="100%" stop-color="#0b0504" />
     </radialGradient>
-    <linearGradient id="gold" x1="15%" y1="0%" x2="85%" y2="100%">
-      <stop offset="0%" stop-color="#fff0b8" />
-      <stop offset="45%" stop-color="#e5b864" />
-      <stop offset="100%" stop-color="#9e6d2b" />
-    </linearGradient>
-    <linearGradient id="base" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#8c6127" />
-      <stop offset="50%" stop-color="#f2cd7c" />
-      <stop offset="100%" stop-color="#8c6127" />
+    <linearGradient id="star" x1="15%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#fff4c4" />
+      <stop offset="50%" stop-color="#efc16b" />
+      <stop offset="100%" stop-color="#c48a35" />
     </linearGradient>
   </defs>
-  <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#bg)" stroke="#c8914c" stroke-opacity="0.55" stroke-width="2" />
-  <!-- Star on top -->
-  <polygon
-    points="32,8 33.9,13 39.2,13.2 35,16.4 36.5,21.5 32,18.5 27.5,21.5 29,16.4 24.8,13.2 30.1,13"
-    fill="url(#gold)"
-  />
-  <!-- Handles -->
-  <path
-    d="M21 25 C12 25 12 37 21 38"
-    fill="none"
-    stroke="url(#gold)"
-    stroke-width="3.2"
-    stroke-linecap="round"
-  />
-  <path
-    d="M43 25 C52 25 52 37 43 38"
-    fill="none"
-    stroke="url(#gold)"
-    stroke-width="3.2"
-    stroke-linecap="round"
-  />
-  <!-- Cup -->
-  <path
-    d="M20 22 H44 L42 35 C41.2 40.5 37.2 44 32 44 C26.8 44 22.8 40.5 22 35 Z"
-    fill="url(#gold)"
-  />
-  <!-- Stem & pedestal -->
-  <rect x="29.5" y="43" width="5" height="6.5" fill="url(#base)" />
-  <path d="M23 49.5 H41 L43 54 H21 Z" fill="url(#base)" />
-  <rect x="20" y="54" width="24" height="3.2" rx="1.5" fill="#d9aa56" />
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#bg)" stroke="#d9aa56" stroke-opacity="0.55" stroke-width="2" />
+  <g transform="translate(10 10.5) scale(1.83)">
+    <path
+      d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z"
+      fill="url(#star)"
+      stroke="url(#star)"
+      stroke-width="1.4"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+  </g>
 </svg>
