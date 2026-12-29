@@ -1666,6 +1666,11 @@ section details small {
   color: #ff9c8a;
   font-size: 13px;
 }
+@media (max-width: 768px), (pointer: coarse) {
+  .fullscreenBtn {
+    display: none;
+  }
+}
 .roomEditFooter nav {
   display: flex;
   justify-content: flex-end;

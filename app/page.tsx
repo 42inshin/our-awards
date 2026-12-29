@@ -38,7 +38,8 @@ export default function Home() {
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [audio, setAudio] = useState<AudioContext>(),
-    [editing, setEditing] = useState(false);
+    [editing, setEditing] = useState(false),
+    [canFullscreen, setCanFullscreen] = useState(true);
   const audioRef = useRef<AudioContext | undefined>(undefined);
   audioRef.current = audio;
   const SOUND_KEY = "our-awards:sound";
@@ -76,6 +77,12 @@ export default function Home() {
     try {
       if (localStorage.getItem(SOUND_KEY) === "1") enableSound();
     } catch {}
+    setCanFullscreen(
+      Boolean(
+        document.fullscreenEnabled &&
+          document.documentElement.requestFullscreen,
+      ),
+    );
     const unlock = () => {
       if (audioRef.current?.state === "suspended")
         void audioRef.current.resume();
@@ -268,16 +275,19 @@ export default function Home() {
             <span>{audio ? "소리 켜짐" : "소리 꺼짐"}</span>
           </button>
           {stage ? (
-            <button
-              aria-label="전체 화면"
-              onClick={() =>
-                document.fullscreenElement
-                  ? document.exitFullscreen()
-                  : document.documentElement.requestFullscreen?.()
-              }
-            >
-              <Maximize />
-            </button>
+            canFullscreen && (
+              <button
+                className="fullscreenBtn"
+                aria-label="전체 화면"
+                onClick={() =>
+                  document.fullscreenElement
+                    ? document.exitFullscreen()
+                    : document.documentElement.requestFullscreen?.()
+                }
+              >
+                <Maximize />
+              </button>
+            )
           ) : (
             <button onClick={() => guide.current?.showModal()}>
               <BookOpen />
