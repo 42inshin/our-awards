@@ -50,8 +50,11 @@ export default function Stage({
     if (audio && !done && step === 0) return cue(audio, "opening");
   }, [audio, done, step]);
   useEffect(() => {
-    if (audio && !done && (p === 2 || p === 3))
-      return cue(audio, p === 2 ? "roll" : last ? "grand" : "fanfare");
+    if (audio && !done && step > 0 && (p === 0 || p === 2 || p === 3))
+      return cue(
+        audio,
+        p === 0 ? "intro" : p === 2 ? "roll" : last ? "grand" : "fanfare",
+      );
   }, [audio, step, p, done, last]);
   // 진행 중에 피날레에 도달했을 때만 재생 (새로고침으로 이미 끝난 방에 들어오면 무음)
   const live = useRef(false);

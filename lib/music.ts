@@ -1,10 +1,11 @@
-export type Cue = "roll" | "fanfare" | "grand" | "finale" | "opening";
+export type Cue = "roll" | "fanfare" | "grand" | "finale" | "opening" | "intro";
 const files: Record<Cue, string> = {
   roll: "/audio/roll.mp3",
   fanfare: "/audio/fanfare.mp3",
   grand: "/audio/grand.m4a",
   finale: "/audio/finale.m4a",
   opening: "/audio/opening.m4a",
+  intro: "/audio/intro.m4a",
 };
 const volumes: Record<Cue, number> = {
   roll: 0.69,
@@ -12,6 +13,7 @@ const volumes: Record<Cue, number> = {
   grand: 0.85,
   finale: 0.78,
   opening: 0.8,
+  intro: 0.72,
 };
 const buffers = new WeakMap<AudioContext, Map<Cue, Promise<AudioBuffer>>>();
 function load(context: AudioContext, name: Cue) {
@@ -36,6 +38,7 @@ export function warmup(context: AudioContext) {
   void load(context, "grand");
   void load(context, "finale");
   void load(context, "opening");
+  void load(context, "intro");
 }
 let stopCurrent: (() => void) | null = null;
 export function cue(context: AudioContext, name: Cue) {
